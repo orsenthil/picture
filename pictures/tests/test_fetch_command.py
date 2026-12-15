@@ -14,8 +14,17 @@ class FetchPictureCommandTest(TestCase):
     """Test cases for fetch_picture management command"""
     
     def setUp(self):
-        """Set up test data"""
-        pass
+        """Never reach the network: stub the AI caption and image download/metadata steps,
+        even when a developer's .env has a real OPENROUTER_API_KEY."""
+        text_patcher = patch('pictures.management.commands.fetch_picture.TextProcessor')
+        text_cls = text_patcher.start()
+        text_cls.return_value.process_picture_description.return_value = 'A short test caption'
+        self.addCleanup(text_patcher.stop)
+
+        image_patcher = patch('pictures.management.commands.fetch_picture.ImageProcessor')
+        image_cls = image_patcher.start()
+        image_cls.return_value.get_image_metadata.return_value = (1920, 1080, 1024)
+        self.addCleanup(image_patcher.stop)
     
     @patch('pictures.management.commands.fetch_picture.get_fetcher')
     def test_fetch_picture_creates_new(self, mock_get_fetcher):

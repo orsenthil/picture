@@ -3,6 +3,7 @@ Unit tests for picture fetchers
 """
 from django.test import TestCase
 from unittest.mock import patch, MagicMock
+import requests
 from datetime import date, timedelta
 from pictures.fetchers import (
     APODFetcher,
@@ -24,70 +25,92 @@ class APODFetcherTest(TestCase):
         """Test that source_name is set correctly"""
         self.assertEqual(self.fetcher.source_name, 'apod')
     
-    @patch('pictures.fetchers.requests.get')
-    @patch('pictures.fetchers.settings')
-    def test_fetch_success(self, mock_settings, mock_get):
-        """Test successful fetch from NASA API"""
-        mock_settings.NASA_API_KEY = 'test_key'
-        
-        # Mock API response
-        mock_response = MagicMock()
-        mock_response.json.return_value = {
-            'title': 'Test APOD',
+    def _mock_api(self, mock_get, **overrides):
+        """Make requests.get return an APOD Basic API style entry"""
+        entry = {
             'date': '2024-01-15',
-            'explanation': 'Test explanation',
-            'url': 'https://apod.nasa.gov/image.jpg',
-            'hdurl': 'https://apod.nasa.gov/image_hd.jpg',
+            'post_id': 1,
+            'title': 'Test APOD',
+            'permalink': 'https://science.nasa.gov/image-article/apod-2024-january-15-test-apod/',
             'media_type': 'image',
-            'copyright': 'Test Copyright'
+            'explanation': (
+                '<strong>Explanation:</strong> A <a href="https://science.nasa.gov/sun/">star</a> '
+                'shines.<br><br><strong>Tomorrow\'s picture:</strong> a moon'
+            ),
+            'copyright': '<a href="https://example.com/jane">Jane Doe</a> (Example &amp; Co)',
+            'url': 'https://science.nasa.gov/image-article/apod-2024-january-15-test-apod/',
+            'hdurl': 'https://assets.science.nasa.gov/content/dam/science/cds/apod/apod/2024/january/test.jpg',
         }
+        entry.update(overrides)
+        mock_response = MagicMock()
+        mock_response.json.return_value = entry
         mock_response.raise_for_status = MagicMock()
         mock_get.return_value = mock_response
-        
+
+    @patch('pictures.fetchers.requests.get')
+    def test_fetch_success(self, mock_get):
+        """Test successful fetch from the NASA Science APOD API"""
+        self._mock_api(mock_get)
+
         result = self.fetcher.fetch(self.test_date)
-        
+
         self.assertEqual(result['title'], 'Test APOD')
         self.assertEqual(result['date'], '2024-01-15')
-        self.assertEqual(result['explanation'], 'Test explanation')
-        self.assertEqual(result['image_url'], 'https://apod.nasa.gov/image.jpg')
-        self.assertEqual(result['hd_image_url'], 'https://apod.nasa.gov/image_hd.jpg')
+        image = 'https://assets.science.nasa.gov/content/dam/science/cds/apod/apod/2024/january/test.jpg'
+        self.assertEqual(result['image_url'], image)
+        self.assertEqual(result['hd_image_url'], image)
         self.assertEqual(result['media_type'], 'image')
-        self.assertEqual(result['copyright'], 'Test Copyright')
-        self.assertIn('source_url', result)
-        self.assertIn('ap240115', result['source_url'])
-        
-        # Verify API was called correctly
+        self.assertEqual(result['source_url'],
+                         'https://science.nasa.gov/image-article/apod-2024-january-15-test-apod/')
+
+        # Requested the single-date endpoint (legacy YYMMDD), no API key
         mock_get.assert_called_once()
-        call_args = mock_get.call_args
-        self.assertEqual(call_args[0][0], 'https://api.nasa.gov/planetary/apod')
-        self.assertIn('api_key', call_args[1]['params'])
-        self.assertEqual(call_args[1]['params']['date'], '2024-01-15')
-    
+        self.assertEqual(mock_get.call_args[0][0],
+                         'https://science.nasa.gov/wp-json/wp/v2/apod-basic/240115')
+        self.assertNotIn('api_key', str(mock_get.call_args))
+
+    @patch('pictures.fetchers.requests.get')
+    def test_explanation_is_plain_text_without_label_or_teaser(self, mock_get):
+        """HTML, the 'Explanation:' label and the 'Tomorrow's picture' teaser are removed"""
+        self._mock_api(mock_get)
+        result = self.fetcher.fetch(self.test_date)
+        self.assertEqual(result['explanation'], 'A star shines.')
+
+    @patch('pictures.fetchers.requests.get')
+    def test_copyright_is_plain_text(self, mock_get):
+        """The copyright HTML link becomes plain text; empty copyright becomes None"""
+        self._mock_api(mock_get)
+        self.assertEqual(self.fetcher.fetch(self.test_date)['copyright'], 'Jane Doe (Example & Co)')
+
+        self._mock_api(mock_get, copyright='')
+        self.assertIsNone(self.fetcher.fetch(self.test_date)['copyright'])
+
+    @patch('pictures.fetchers.requests.get')
+    def test_video_day_uses_still_image(self, mock_get):
+        """Video days have no video URL in the API, so the still image is used"""
+        self._mock_api(mock_get, media_type='video')
+        result = self.fetcher.fetch(self.test_date)
+        self.assertEqual(result['media_type'], 'image')
+        self.assertTrue(result['image_url'].endswith('test.jpg'))
+
+    @patch('pictures.fetchers.requests.get')
+    def test_fetch_without_image_raises(self, mock_get):
+        """An entry with no hdurl cannot be displayed"""
+        self._mock_api(mock_get, hdurl=None)
+        with self.assertRaises(ValueError):
+            self.fetcher.fetch(self.test_date)
+
+    @patch('pictures.fetchers.requests.get')
+    def test_fetch_http_error_propagates(self, mock_get):
+        """A 404 (e.g. a date that is not published yet) raises"""
+        mock_get.return_value.raise_for_status.side_effect = requests.HTTPError('404')
+        with self.assertRaises(requests.HTTPError):
+            self.fetcher.fetch(self.test_date)
+
     def test_get_source_url(self):
         """Test get_source_url method"""
         url = self.fetcher.get_source_url(self.test_date)
-        self.assertEqual(url, 'https://apod.nasa.gov/apod/ap240115.html')
-    
-    @patch('pictures.fetchers.requests.get')
-    @patch('pictures.fetchers.settings')
-    def test_fetch_without_hdurl(self, mock_settings, mock_get):
-        """Test fetch when hdurl is not available"""
-        mock_settings.NASA_API_KEY = 'test_key'
-        
-        mock_response = MagicMock()
-        mock_response.json.return_value = {
-            'title': 'Test APOD',
-            'date': '2024-01-15',
-            'explanation': 'Test explanation',
-            'url': 'https://apod.nasa.gov/image.jpg',
-            'media_type': 'image'
-        }
-        mock_response.raise_for_status = MagicMock()
-        mock_get.return_value = mock_response
-        
-        result = self.fetcher.fetch(self.test_date)
-        
-        self.assertIsNone(result.get('hd_image_url'))
+        self.assertEqual(url, 'https://science.nasa.gov/apod/?date=240115')
 
 
 class WikipediaPODFetcherTest(TestCase):

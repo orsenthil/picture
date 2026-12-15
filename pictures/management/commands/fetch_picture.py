@@ -44,6 +44,11 @@ class Command(BaseCommand):
             help='Process text with OpenAI (default: True)',
         )
         parser.add_argument(
+            '--skip-text',
+            action='store_true',
+            help='Skip AI caption processing (useful locally without an OpenRouter key)',
+        )
+        parser.add_argument(
             '--fetch-all',
             action='store_true',
             help='Fetch all available pictures (for sources that support multiple images like Bing)',
@@ -54,7 +59,7 @@ class Command(BaseCommand):
         target_date = options.get('date')
         force = options.get('force', False)
         download_image = options.get('download_image', False)
-        process_text = options.get('process_text', True)
+        process_text = options.get('process_text', True) and not options.get('skip_text', False)
         fetch_all = options.get('fetch_all', False)
         
         try:
