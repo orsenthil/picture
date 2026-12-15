@@ -130,6 +130,15 @@ describe('newtab.js Tests', () => {
         if (typeof getCachedPicture !== 'undefined') global.getCachedPicture = getCachedPicture;
         if (typeof cachePicture !== 'undefined') global.cachePicture = cachePicture;
         if (typeof isCacheValid !== 'undefined') global.isCacheValid = isCacheValid;
+        if (typeof getSettingsButtonHidden !== 'undefined') global.getSettingsButtonHidden = getSettingsButtonHidden;
+        if (typeof applySettingsButtonHidden !== 'undefined') global.applySettingsButtonHidden = applySettingsButtonHidden;
+        if (typeof setSettingsButtonHidden !== 'undefined') global.setSettingsButtonHidden = setSettingsButtonHidden;
+        if (typeof revealSettingsButton !== 'undefined') global.revealSettingsButton = revealSettingsButton;
+        if (typeof isInRevealZone !== 'undefined') global.isInRevealZone = isInRevealZone;
+        if (typeof REVEAL_DWELL_MS !== 'undefined') global.REVEAL_DWELL_MS = REVEAL_DWELL_MS;
+        if (typeof REVEAL_LINGER_MS !== 'undefined') global.REVEAL_LINGER_MS = REVEAL_LINGER_MS;
+        if (typeof REVEAL_ZONE_PX !== 'undefined') global.REVEAL_ZONE_PX = REVEAL_ZONE_PX;
+        if (typeof HINT_MS !== 'undefined') global.HINT_MS = HINT_MS;
       })();
     `;
     
@@ -939,6 +948,138 @@ describe('newtab.js Tests', () => {
         expect(panel.classList.contains('hidden')).toBe(false);
         expect(toggle.checked).toBe(true);
       }
+    });
+  });
+
+  describe('Hide settings button', () => {
+    const button = () => document.getElementById('settingsToggle');
+    const panel = () => document.getElementById('settingsPanel');
+    const hint = () => document.getElementById('settingsHint');
+    const hideSwitch = () => document.getElementById('toggleHideSettings');
+    // A point inside / outside the top-right reveal corner
+    const inZone = () => ({ clientX: window.innerWidth - 10, clientY: 10 });
+    const outsideZone = () => ({ clientX: 100, clientY: 400 });
+    const move = (pos) => document.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, ...pos }));
+    const hide = () => {
+      hideSwitch().checked = true;
+      hideSwitch().dispatchEvent(new Event('change', { bubbles: true }));
+    };
+
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+
+    test('the button is visible by default', () => {
+      expect(getSettingsButtonHidden()).toBe(false);
+      expect(button().classList.contains('settings-hidden')).toBe(false);
+      expect(hideSwitch().checked).toBe(false);
+    });
+
+    test('turning on "Hide Settings Button" hides the button, closes the panel and shows a hint', () => {
+      panel().classList.add('visible');
+      hide();
+
+      expect(button().classList.contains('settings-hidden')).toBe(true);
+      expect(panel().classList.contains('visible')).toBe(false);
+      expect(localStorage.getItem('settings_button_hidden')).toBe('true');
+      expect(hint().classList.contains('visible')).toBe(true);
+      expect(hint().textContent).toContain('top-right corner');
+    });
+
+    test('the hint goes away by itself', () => {
+      hide();
+      jest.advanceTimersByTime(HINT_MS);
+      expect(hint().classList.contains('visible')).toBe(false);
+    });
+
+    test('turning the option off shows the button again for good', () => {
+      hide();
+      hideSwitch().checked = false;
+      hideSwitch().dispatchEvent(new Event('change', { bubbles: true }));
+
+      expect(button().classList.contains('settings-hidden')).toBe(false);
+      expect(localStorage.getItem('settings_button_hidden')).toBe('false');
+      expect(hint().classList.contains('visible')).toBe(false);
+    });
+
+    test('a saved "hidden" preference is applied', () => {
+      localStorage.setItem('settings_button_hidden', 'true');
+      applySettingsButtonHidden(getSettingsButtonHidden());
+      expect(button().classList.contains('settings-hidden')).toBe(true);
+      expect(hideSwitch().checked).toBe(true);
+    });
+
+    test('the reveal zone is the top-right corner', () => {
+      expect(isInRevealZone(window.innerWidth - 1, 1)).toBe(true);
+      expect(isInRevealZone(window.innerWidth - REVEAL_ZONE_PX - 1, 1)).toBe(false);
+      expect(isInRevealZone(window.innerWidth - 1, REVEAL_ZONE_PX + 1)).toBe(false);
+    });
+
+    test('lingering in the corner reveals a hidden button after the dwell time', () => {
+      hide();
+      move(inZone());
+      jest.advanceTimersByTime(REVEAL_DWELL_MS - 1);
+      expect(button().classList.contains('revealed')).toBe(false);
+      jest.advanceTimersByTime(1);
+      expect(button().classList.contains('revealed')).toBe(true);
+    });
+
+    test('leaving the corner before the dwell time cancels the reveal', () => {
+      hide();
+      move(inZone());
+      jest.advanceTimersByTime(REVEAL_DWELL_MS - 100);
+      move(outsideZone());
+      jest.advanceTimersByTime(REVEAL_DWELL_MS);
+      expect(button().classList.contains('revealed')).toBe(false);
+    });
+
+    test('moving the cursor in the corner does nothing while the button is visible', () => {
+      move(inZone());
+      jest.advanceTimersByTime(REVEAL_DWELL_MS * 2);
+      expect(button().classList.contains('revealed')).toBe(false);
+    });
+
+    test('a click or tap in the corner reveals it immediately', () => {
+      hide();
+      document.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, ...outsideZone() }));
+      expect(button().classList.contains('revealed')).toBe(false);
+      document.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, ...inZone() }));
+      expect(button().classList.contains('revealed')).toBe(true);
+    });
+
+    test('a revealed button hides again after the cursor leaves', () => {
+      hide();
+      revealSettingsButton();
+      jest.advanceTimersByTime(REVEAL_LINGER_MS);
+      expect(button().classList.contains('revealed')).toBe(false);
+      expect(button().classList.contains('settings-hidden')).toBe(true);
+    });
+
+    test('a revealed button stays while the settings panel is open', () => {
+      hide();
+      revealSettingsButton();
+      panel().classList.add('visible');
+      jest.advanceTimersByTime(REVEAL_LINGER_MS * 3);
+      expect(button().classList.contains('revealed')).toBe(true);
+
+      panel().classList.remove('visible');
+      jest.advanceTimersByTime(REVEAL_LINGER_MS);
+      expect(button().classList.contains('revealed')).toBe(false);
+    });
+
+    test('pressing S opens settings even when the button is hidden, Escape closes them', () => {
+      hide();
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 's', bubbles: true }));
+      expect(panel().classList.contains('visible')).toBe(true);
+      expect(button().classList.contains('revealed')).toBe(true);
+
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      expect(panel().classList.contains('visible')).toBe(false);
+    });
+
+    test('typing S in a form field does not open settings', () => {
+      document.getElementById('sourceSelect').dispatchEvent(
+        new KeyboardEvent('keydown', { key: 's', bubbles: true }));
+      expect(panel().classList.contains('visible')).toBe(false);
     });
   });
 });
