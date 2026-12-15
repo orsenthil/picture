@@ -104,6 +104,8 @@ class CleanupOldPicturesCommandTest(TestCase):
         output = out.getvalue()
         self.assertIn('DRY RUN', output)
         self.assertIn('Would delete', output)
+        # The summary must count what would be deleted, not report 0
+        self.assertRegex(output, r'DRY RUN: Would delete [1-9]')
     
     def test_cleanup_source_filter(self):
         """Test cleanup with source filter"""

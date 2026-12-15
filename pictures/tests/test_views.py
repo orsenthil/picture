@@ -230,6 +230,25 @@ class PictureOfTheDayViewSetTest(TestCase):
         self.assertEqual(len(response.data), 1)
         self.assertEqual(response.data[0]['source'], 'apod')
     
+    def test_list_by_source_is_capped_and_newest_first(self):
+        """The dropdown list is limited to the most recent pictures"""
+        for i in range(15):
+            PictureOfTheDay.objects.create(
+                source=PictureSource.BING,
+                date=date(2024, 2, 1) + timedelta(days=i),
+                title=f'Bing {i}',
+                original_explanation='x',
+                image_url='https://example.com/b.jpg',
+            )
+        response = self.client.get('/api/pictures/list/bing/')
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data), 10)
+        dates = [p['date'] for p in response.data]
+        self.assertEqual(dates, sorted(dates, reverse=True))
+        self.assertIn('2024-02-15', dates)      # newest of the 15 created here
+        self.assertNotIn('2024-02-01', dates)   # oldest is cut off
+
     def test_list_by_source_endpoint_without_source(self):
         """Test list_by_source endpoint without source"""
         url = '/api/pictures/list/'

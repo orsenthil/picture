@@ -4,7 +4,7 @@ metadata:
   name: cleanup-old-pictures
   namespace: pictureoftheday
 spec:
-  schedule: "0 3 * * 0"  # Run at 3 AM UTC every Sunday
+  schedule: "0 3 * * *"  # Run at 3 AM UTC every day, after the 2 AM fetch
   successfulJobsHistoryLimit: 3
   failedJobsHistoryLimit: 3
   jobTemplate:
@@ -18,7 +18,7 @@ spec:
             - sh
             - -c
             - |
-              python manage.py cleanup_old_pictures --days 90 --keep-min 10
+              python manage.py cleanup_old_pictures --days 7 --keep-min 3
             env:
             - name: SECRET_KEY
               valueFrom:

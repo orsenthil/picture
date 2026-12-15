@@ -62,7 +62,13 @@ async function fetchPicture(source = null) {
         url = `${PICTURES_API_URL}/today/${selectedSource}/`;
     }
     
-    const response = await fetch(url);
+    let response = await fetch(url);
+
+    // The Bing picture chosen earlier may have been cleaned up: forget it and use the latest
+    if (response.status === 404 && selectedSource === 'bing' && getSelectedBingDate()) {
+        localStorage.removeItem(BING_PICTURE_KEY);
+        response = await fetch(`${PICTURES_API_URL}/latest/bing/`);
+    }
     
     if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);

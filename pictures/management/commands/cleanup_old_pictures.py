@@ -94,6 +94,7 @@ class Command(BaseCommand):
                         self.stdout.write(f'  - Would delete: {pic.date} - {pic.title[:50]}...')
                     if delete_count > 5:
                         self.stdout.write(f'  ... and {delete_count - 5} more')
+                    total_deleted += delete_count
                 else:
                     deleted = pictures_to_delete.delete()[0]
                     self.stdout.write(
