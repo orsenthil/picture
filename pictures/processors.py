@@ -133,46 +133,66 @@ class TextProcessor:
     # stops mid-reasoning and returns no content, so leave plenty of room.
     MAX_TOKENS = 1000
 
+    # Captions name a place as well as the subject, so they need a little more room than a
+    # bare 10-word phrase. The prompt asks for PROMPT_WORDS; MAX_WORDS is the hard cut-off for
+    # a model that runs slightly over (cutting at 10 would chop the place off the end).
+    PROMPT_WORDS = 12
+    MAX_WORDS = 14
+
     def __init__(self, api_key=None):
         self.client = OpenAI(api_key=api_key or settings.OPENROUTER_API_KEY,
                              base_url='https://openrouter.ai/api/v1')
 
-    def process_picture_description(self, original_text, context="general"):
+    def process_picture_description(self, original_text, context="general", title=None):
         """
         Process a picture description into a short, high-quality phrase
-        (maximum 10 words) describing what the picture shows.
+        describing what the picture shows and, when it helps, where it is.
 
         This is the single unified processing function used for all picture
         sources. It is meant for dashboard display, so it deliberately avoids
-        Wikipedia links or lengthy summaries - just a punchy phrase.
+        Wikipedia links or lengthy summaries - just a punchy phrase such as
+        "Vibrant auroras dancing above Kirkjufell mountain, Iceland".
 
         Args:
             original_text: Original description text from the picture source
             context: Context for processing (e.g., 'astronomy', 'general')
+            title: Optional picture title, extra evidence for the subject and place
 
         Returns:
-            str: A phrase describing the picture, maximum 10 words
+            str: A phrase describing the picture and its place, at most MAX_WORDS words
         """
         context_guidance = {
-            'astronomy': "Focus on the most striking astronomical object or phenomenon shown.",
-            'general': "Focus on the most striking subject or scene shown.",
+            'astronomy': ("Focus on the most striking astronomical object or phenomenon shown. "
+                          "For context, say which constellation, galaxy or larger structure it "
+                          "belongs to, or where on Earth it was photographed, when the text says so."),
+            'general': ("Focus on the most striking subject or scene shown, and say where it is "
+                        "so a reader can place it."),
         }
         guidance = context_guidance.get(context, context_guidance['general'])
 
         cleaned_text = strip_bracketed_text(original_text)
+        title_line = f"Title: {title}\n" if title else ""
 
-        prompt = f"""Read the following picture description and write a single high-quality phrase, maximum 10 words, that describes what the picture shows.
+        prompt = f"""Read the following picture description and write a single high-quality phrase, maximum {self.PROMPT_WORDS} words, that describes what the picture shows and gives relatable context.
 
 {guidance}
 
 Rules:
-- Maximum 10 words
+- Maximum {self.PROMPT_WORDS} words
+- Add the place as higher-level context: the country (e.g. "Iceland"), or the region, state or continent when the country alone is unclear. Use the form "<what the picture shows>, <place>"
+- Only use a place that the description or title states, or the well-known country of a famous landmark. Never guess; if the place is unknown, leave it out
+- Name the place once, keep it short, and do not repeat it
 - No links, no citations, no Wikipedia references
 - No text in parentheses or brackets (e.g. no copyright or photo credits)
 - No trailing period
 - Plain text only, no preamble or explanation
 
-Original description:
+Examples:
+- Vibrant auroras dancing above Kirkjufell mountain, Iceland
+- Christmas market in the Ravenna Gorge, Black Forest, Germany
+- Spiral galaxy glowing with young blue stars in Ursa Major
+
+{title_line}Original description:
 {cleaned_text}
 
 Return ONLY the phrase:"""
@@ -217,7 +237,7 @@ Return ONLY the phrase:"""
             delay *= 2
 
         result = strip_bracketed_text(result)
-        return self._enforce_word_limit(result, max_words=10)
+        return self._enforce_word_limit(result, max_words=self.MAX_WORDS)
 
     @staticmethod
     def _clean_candidate(content):
