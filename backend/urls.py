@@ -6,7 +6,7 @@ from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
 from django.views.generic import RedirectView
-from pictures.views import picture_of_the_day_view, privacy_policy_view
+from pictures.page_views import picture_of_the_day_view, privacy_policy_view
 
 urlpatterns = [
     path('admin/', admin.site.urls),
