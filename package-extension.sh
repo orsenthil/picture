@@ -15,7 +15,7 @@ EXT="$ROOT/extension"
 DIST="$ROOT/dist"
 
 # What goes into the package (everything else in extension/, e.g. store-assets, stays out)
-FILES=(newtab.html gtag-init.js favicon.ico icons ui)
+FILES=(newtab.html analytics.js favicon.ico icons ui)
 
 targets=("$@")
 if [ ${#targets[@]} -eq 0 ] || [ "${targets[0]}" = all ]; then
@@ -63,7 +63,7 @@ PY
 
     # Sanity checks on what was actually packaged
     listing="$(unzip -Z1 "$out")"
-    for required in manifest.json config.js newtab.html ui/styles.css ui/js/main.js icons/icon-128.png; do
+    for required in manifest.json config.js newtab.html ui/styles.css ui/js/main.js icons/icon-128.png analytics.js; do
         grep -qx "$required" <<<"$listing" || { echo "$out is missing $required" >&2; exit 1; }
     done
     if unzip -p "$out" config.js | grep -q localhost; then
@@ -71,6 +71,9 @@ PY
     fi
     if unzip -p "$out" manifest.json | grep -q localhost; then
         echo "$out manifest allows localhost" >&2; exit 1
+    fi
+    if ! unzip -p "$out" config.js | grep -Eq "ANALYTICS_API_SECRET: '[^']+'"; then
+        echo "WARNING: $out has no ANALYTICS_API_SECRET in config.production.js, so it will send no usage statistics" >&2
     fi
     echo "Built $out ($(du -h "$out" | cut -f1))"
 done

@@ -13,14 +13,10 @@
   ],
   "host_permissions": [
     "http://localhost:8000/*",
-    "https://picture.learntosolveit.com/*",
-    "https://www.googletagmanager.com/*"
+    "https://picture.learntosolveit.com/*"
   ],
   "chrome_url_overrides": {
     "newtab": "newtab.html"
-  },
-  "content_security_policy": {
-    "extension_pages": "script-src 'self' https://www.googletagmanager.com; object-src 'self'"
   },
   "browser_specific_settings": {
     "gecko": {
@@ -30,9 +26,6 @@
         "required": [
           "storage",
           "https://picture.learntosolveit.com/*"
-        ],
-        "optional": [
-          "https://www.googletagmanager.com/*"
         ]
       }
     }
