@@ -120,7 +120,6 @@ describe('newtab.js Tests', () => {
         if (typeof displayPicture !== 'undefined') global.displayPicture = displayPicture;
         if (typeof getSelectedSource !== 'undefined') global.getSelectedSource = getSelectedSource;
         if (typeof setSelectedSource !== 'undefined') global.setSelectedSource = setSelectedSource;
-        if (typeof clearSelectedSource !== 'undefined') global.clearSelectedSource = clearSelectedSource;
         if (typeof getRandomSource !== 'undefined') global.getRandomSource = getRandomSource;
         if (typeof getRandomPicture !== 'undefined') global.getRandomPicture = getRandomPicture;
         if (typeof loadAllRecentPictures !== 'undefined') global.loadAllRecentPictures = loadAllRecentPictures;
@@ -200,13 +199,6 @@ describe('newtab.js Tests', () => {
       expect(retrieved).toBeNull();
     });
 
-    test('clearSelectedSource should remove source from localStorage', () => {
-      const SOURCE_KEY = 'picture_source';
-      localStorage.setItem(SOURCE_KEY, 'bing');
-      localStorage.removeItem(SOURCE_KEY);
-      
-      expect(localStorage.getItem(SOURCE_KEY)).toBeNull();
-    });
   });
 
   describe('New Randomization Functions', () => {

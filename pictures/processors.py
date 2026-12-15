@@ -54,7 +54,7 @@ class ImageProcessor:
                 width, height = img.size
                 # Verify image is valid
                 img.verify()
-            except Exception as img_error:
+            except Exception:
                 # If PIL can't read it, try to get dimensions from EXIF or other methods
                 # For now, return None for dimensions but keep size if we have it
                 width, height = None, None
@@ -69,10 +69,10 @@ class ImageProcessor:
             
             return width, height, size_bytes
             
-        except requests.exceptions.RequestException as e:
+        except requests.exceptions.RequestException:
             # Network error
             return None, None, None
-        except Exception as e:
+        except Exception:
             # Other errors
             return None, None, None
     
@@ -94,7 +94,7 @@ class ImageProcessor:
         try:
             img = Image.open(BytesIO(image_data))
             width, height = img.size
-        except Exception as e:
+        except Exception:
             # If we can't read the image, return None for dimensions
             width, height = None, None
         

@@ -77,16 +77,6 @@ spec:
             secretKeyRef:
               name: pictureoftheday-secrets
               key: OPENROUTER_API_KEY
-        - name: TIME_ZONE
-          valueFrom:
-            configMapKeyRef:
-              name: pictureoftheday-config
-              key: TIME_ZONE
-        - name: USE_TZ
-          valueFrom:
-            configMapKeyRef:
-              name: pictureoftheday-config
-              key: USE_TZ
         livenessProbe:
           httpGet:
             path: /

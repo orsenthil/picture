@@ -313,28 +313,6 @@ body {
     color: white;
 }
 
-.settings-link {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    color: rgba(255, 255, 255, 0.7);
-    text-decoration: none;
-    font-size: 14px;
-    padding: 8px 0;
-    transition: color 0.2s ease;
-}
-
-.settings-link:hover {
-    color: rgba(255, 255, 255, 0.9);
-}
-
-.settings-link i {
-    font-size: 16px;
-    font-weight: 400;
-    width: 20px;
-    text-align: center;
-}
-
 /* Settings Divider */
 .settings-divider {
     height: 1px;
@@ -388,12 +366,6 @@ body {
     pointer-events: none;
 }
 
-/* Old dimensions toggle/close - now in settings */
-.dimensions-toggle,
-.dimensions-close {
-    display: none;
-}
-
 .dimension-item {
     display: flex;
     justify-content: space-between;
@@ -415,16 +387,6 @@ body {
 #displayMode {
     color: #4a9eff;
     font-weight: 600;
-}
-
-/* Old source selector - now in settings */
-.source-selector {
-    display: none;
-}
-
-/* Old source-link - now in settings panel */
-.source-link {
-    display: none;
 }
 
 #sourceSelect {
@@ -497,11 +459,6 @@ body {
     padding: 8px;
 }
 
-/* Old info toggle - now in settings */
-.info-toggle {
-    display: none;
-}
-
 .info-panel {
     position: fixed;
     bottom: 0;
@@ -538,11 +495,6 @@ body {
     transform: translateY(100%);
     opacity: 0;
     pointer-events: none;
-}
-
-/* Old info close - now in settings */
-.info-close {
-    display: none;
 }
 
 .info-content {
@@ -615,7 +567,6 @@ body {
     color: #6bb3ff;
     text-decoration: underline;
 }
-
 
 .loading {
     position: fixed;

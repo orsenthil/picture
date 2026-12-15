@@ -1,6 +1,5 @@
 from django.db import models
 from django.core.validators import MinValueValidator
-from django.utils import timezone
 from .utils import sanitize_html_entities
 
 

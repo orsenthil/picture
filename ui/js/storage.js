@@ -61,7 +61,3 @@ function getSelectedSource() {
 function setSelectedSource(source) {
     localStorage.setItem(SOURCE_KEY, source);
 }
-
-function clearSelectedSource() {
-    localStorage.removeItem(SOURCE_KEY);
-}

@@ -230,7 +230,6 @@ class Command(BaseCommand):
                 picture.date
             )
             
-            from django.conf import settings
             full_path = os.path.join(settings.MEDIA_ROOT, local_path)
             
             _, width, height, size_bytes = image_processor.download_image(

@@ -4,7 +4,7 @@ Tests for the cleanup_old_pictures management command
 from django.test import TestCase
 from django.core.management import call_command
 from django.utils import timezone
-from datetime import date, timedelta
+from datetime import timedelta
 from io import StringIO
 from pictures.models import PictureOfTheDay, PictureSource
 

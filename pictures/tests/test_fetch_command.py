@@ -3,7 +3,6 @@ Tests for the fetch_picture management command
 """
 from django.test import TestCase
 from django.core.management import call_command
-from django.utils import timezone
 from datetime import date
 from io import StringIO
 from unittest.mock import patch, MagicMock
