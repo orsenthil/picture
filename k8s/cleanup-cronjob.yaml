@@ -13,7 +13,7 @@ spec:
         spec:
           containers:
           - name: cleanup
-            image: registry.digitalocean.com/orsenthil/pictureoftheday:latest
+            image: skumaran/picture:latest
             command:
             - sh
             - -c

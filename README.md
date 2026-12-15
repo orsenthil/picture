@@ -21,3 +21,8 @@ https://www.youtube.com/watch?v=6l7RlQi3rDg
 **Copyright**
 
 2026 Senthil Kumaran <orsenthil@gmail.com>
+## Docker image
+
+The image is public on Docker Hub: `skumaran/picture`. The `Build and push Docker image`
+GitHub Action publishes `latest` and a `sha-<commit>` tag on every push to `main`
+(needs the repository secrets `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`). To deploy the new image run `k8s/deploy.sh`.

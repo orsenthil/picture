@@ -29,17 +29,16 @@ cd tests && npm install && npm test
 npx jest -t "test name"                  # single test
 ```
 
-`./package-extension.sh` builds `picture-of-the-day-extension.zip` for store upload. `k8s/deploy.sh [--apply|--apply-only]` deploys to Kubernetes (namespace `pictureoftheday`).
+`./sync-ui.sh` copies `ui/` into `extension/ui/` (needed for unpacked loading). `./package-extension.sh` builds `picture-of-the-day-extension.zip` for store upload. `k8s/deploy.sh [--apply|--apply-only]` deploys to Kubernetes (namespace `pictureoftheday`).
 
 ## Architecture
 
 - **Ingestion pipeline** (`fetch_picture` command): `fetchers.py` (one `BasePictureFetcher` subclass per source, chosen via `get_fetcher`) → `processors.py` (`ImageProcessor` for download/metadata; `TextProcessor` uses OpenAI/OpenRouter to simplify the explanation and embed Wikipedia links) → saved as `PictureOfTheDay`. Bing supports multiple images per run (`--fetch-all`, `fetch_all_available`). Adding a source means: a `PictureSource` choice, a fetcher, a `get_fetcher` entry, and a `SourceConfiguration` row.
 - **Models** (`models.py`): `PictureOfTheDay` is unique on `(source, date)`; `save()` sanitizes HTML entities in all text fields; `display_explanation`/`display_image_url` encode the fallback order (processed → simplified → original; local → HD → regular). `SourceConfiguration` toggles sources at runtime; a source with no config row counts as enabled.
 - **API** (`views.py`, mounted at `/api/`): a single read-only `PictureOfTheDayViewSet` with custom actions (today, by date, latest, sources, all_recent, by source). Views filter by enabled sources. `/` and `/privacy/` render templates in `pictures/templates/`.
-- **Production**: Docker image running gunicorn, static files via WhiteNoise; `k8s/` has a Postgres deployment and CronJobs (daily fetch of all three sources, and cleanup of old pictures).
+- **Production**: public Docker Hub image `skumaran/picture` (built by `.github/workflows/docker.yml` on push to `main`) running gunicorn, static files via WhiteNoise; `k8s/` has a Postgres deployment and CronJobs (daily fetch of all three sources, and cleanup of old pictures).
 
 ## Gotchas
 
-- Two copies of the new-tab UI: `extension/newtab.js` and `pictures/static/pictures/newtab.js` (plus `styles.css`) have diverged — the static one is the web version. Check which one a change targets, and whether it needs mirroring.
+- The new-tab UI has a single source of truth: `ui/styles.css` and `ui/js/*.js` (plain classic scripts loaded in the order listed in the `<script>` tags: dom → storage → api → sources → cache → display → settings → main). Django serves `ui/` as `pictures/...` static files (`STATICFILES_DIRS`); the extension uses a generated, git-ignored copy at `extension/ui/` — run `./sync-ui.sh` after editing `ui/` and before loading the extension unpacked (`package-extension.sh` does it automatically). Only the two thin HTML shells (`extension/newtab.html`, `pictures/templates/pictures/picture_of_the_day.html`) and the config (`extension/config*.js`, `pictures/static/pictures/config.js`) are per-platform; Jest checks their bodies stay identical.
 - Extension has dev vs production variants: `config.js` / `manifest.json` point at localhost; `config.production.js` / `manifest.production.json` are swapped in by `package-extension.sh`. Edit both when changing the API URL or manifest permissions.
-- `pictures/static/pictures/newtab.js` contains a hardcoded NASA API key at the top; avoid copying it elsewhere and consider moving it out of source.
