@@ -685,7 +685,7 @@ describe('newtab.js Tests', () => {
       expect(select.options.length).toBe(3);
     });
 
-    test('loadBingPictures should keep a stored date that is no longer in the recent list', async () => {
+    test('loadBingPictures should forget a stored date whose picture was cleaned up', async () => {
       localStorage.setItem(BING_KEY, '2023-12-01');
       fetch.mockResolvedValueOnce({
         ok: true,
@@ -695,8 +695,9 @@ describe('newtab.js Tests', () => {
       const select = document.getElementById('bingPictureSelect');
       await loadBingPictures();
 
-      expect(select.value).toBe('2023-12-01');
-      expect(localStorage.getItem(BING_KEY)).toBe('2023-12-01');
+      expect(select.value).toBe('');                       // back to "Latest picture"
+      expect(select.options.length).toBe(2);               // Latest + the one picture, no stale entry
+      expect(localStorage.getItem(BING_KEY)).toBeNull();
     });
   });
 
@@ -770,6 +771,19 @@ describe('newtab.js Tests', () => {
       });
       await fetchPicture('bing');
       expect(fetch).toHaveBeenCalledWith('http://localhost:8000/api/pictures/latest/bing/');
+    });
+
+    test('fetchPicture should fall back to the latest Bing picture when the chosen date was deleted', async () => {
+      localStorage.setItem(BING_KEY, '2023-12-01');
+      fetch
+        .mockResolvedValueOnce({ ok: false, status: 404, json: async () => ({ error: 'not found' }) })
+        .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ title: 'T', date: '2024-01-15' }) });
+
+      const data = await fetchPicture('bing');
+
+      expect(data.date).toBe('2024-01-15');
+      expect(fetch).toHaveBeenLastCalledWith('http://localhost:8000/api/pictures/latest/bing/');
+      expect(localStorage.getItem(BING_KEY)).toBeNull();
     });
 
     test('fetchPicture should request the selected Bing date', async () => {

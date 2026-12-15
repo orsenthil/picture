@@ -132,14 +132,12 @@ async function loadBingPictures() {
         
         const storedDate = getSelectedBingDate();
         if (storedDate) {
-            // Keep a manual selection even if it is no longer in the recent list.
-            if (!pictures.some(picture => picture.date === storedDate)) {
-                const option = document.createElement('option');
-                option.value = storedDate;
-                option.textContent = storedDate;
-                bingPictureSelect.appendChild(option);
+            if (pictures.some(picture => picture.date === storedDate)) {
+                bingPictureSelect.value = storedDate;
+            } else {
+                // That picture has been cleaned up: go back to "Latest picture"
+                localStorage.removeItem(BING_PICTURE_KEY);
             }
-            bingPictureSelect.value = storedDate;
         }
     } catch (error) {
         console.error('Failed to load Bing pictures:', error);

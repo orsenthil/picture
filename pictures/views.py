@@ -19,6 +19,8 @@ class PictureOfTheDayViewSet(viewsets.ReadOnlyModelViewSet):
     
     queryset = PictureOfTheDay.objects.all()
     serializer_class = PictureOfTheDaySerializer
+
+    LIST_LIMIT = 10  # most pictures returned by list/<source>/ (the dropdown)
     
     def get_serializer_class(self):
         if self.action == 'retrieve' or self.action == 'today':
@@ -152,11 +154,15 @@ class PictureOfTheDayViewSet(viewsets.ReadOnlyModelViewSet):
     
     @action(detail=False, methods=['get'], url_path='list/(?P<source>[^/.]+)')
     def list_by_source(self, request, source=None):
-        """Get all available pictures for a specific source, ordered by date (newest first)"""
+        """Get the most recent pictures (up to LIST_LIMIT) for a source, newest first.
+
+        Capped so the extension's picture dropdown stays short even if old pictures have not
+        been cleaned up yet.
+        """
         error = self._source_error(source)
         if error:
             return error
-        pictures = PictureOfTheDay.objects.filter(source=source).order_by('-date')
+        pictures = PictureOfTheDay.objects.filter(source=source).order_by('-date')[:self.LIST_LIMIT]
         serializer = PictureOfTheDaySerializer(pictures, many=True)
         return Response(serializer.data)
 
