@@ -7,7 +7,7 @@ lives in the shared UI (`ui/js/tv-mode.js`), so a change there reaches both apps
 | Folder | Platform | Status |
 |---|---|---|
 | `android/` | Fire OS (Android), e.g. Fire TV Cube 3rd gen | builds; to be tested on a device |
-| `vega/` | Vega OS (React Native) | not started |
+| `vega/` | Vega OS (React Native for Vega) | builds and packages; not run on a device yet |
 
 ## Android app (`android/`)
 
@@ -39,4 +39,29 @@ environment variables: `./gradlew assembleRelease`. Never commit the keystore.
   `adb forward tcp:9222 localabstract:webview_devtools_remote_$(adb shell pidof com.learntosolveit.pictureoftheday.firetv)`,
   then open `http://localhost:9222/json` or `chrome://inspect`.
 - **Sending remote keys:** `adb shell input keyevent KEYCODE_DPAD_RIGHT` (also `_LEFT`, `_UP`, `_DOWN`, `_CENTER`, `KEYCODE_BACK`).
+
+## Vega app (`vega/`)
+
+React Native for Vega (RN 0.83), one screen: the Vega `WebView` on the same TV mode page. Same behaviour as the Android app:
+Back asks the page to close its settings first (`window.tvHandleBack()` over `injectJavaScript`/`onMessage`) and exits only
+when it had nothing to close; a retry screen (auto-retry every 30 s) when the page can't load; a plain Chrome user agent
+(Wikimedia rejects the stock WebView one). `allowSystemKeyEvents` is off on purpose, so the page doesn't also see Back
+as a key press. Generated from the SDK's `vegaWebview` template; the app logic is `src/App.tsx` and `src/config.ts`.
+
+Needs the Vega SDK (`curl -fsSL https://sdk-installer.vega.labcollab.net/get_vvm.sh | bash`, then `source ~/vega/env`) and Node 20+.
+
+```bash
+cd firetv/vega
+npm install
+npm test                  # Jest (the Vega React Native package is interface-only off the device, so it is mocked)
+npm run lint && npx tsc --noEmit
+npm run build:release     # build/private/kepler/@amazon-devices/pictureoftheday/0.1/vega/<arch>/Release/*.vpkg
+vega device list          # a Fire TV Stick in developer mode (Settings > My Fire TV > Developer Options)
+vega run-app <path-to-the-matching-.vpkg>
+```
+
+Not verified on a device: **the Vega Virtual Device does not include the WebView module** (installing fails with
+"Module dependency not found: /com.amazon.kepler.webview_4"), so a WebView app can only be run on a physical
+Vega Fire TV Stick. The build, manifest validation, type check, lint and the Jest tests pass here.
+Use an increasing `--build-number` for every Appstore upload (`manifest.toml`).
 
