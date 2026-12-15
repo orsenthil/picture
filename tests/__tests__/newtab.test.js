@@ -26,6 +26,7 @@ const newtabJsContent = fs.readFileSync(
 );
 
 describe('newtab.js Tests', () => {
+  const BING_KEY = 'bing_picture_date';
   // Store original init to prevent auto-execution
   let originalInit;
   
@@ -101,6 +102,11 @@ describe('newtab.js Tests', () => {
         if (typeof loadAllRecentPictures !== 'undefined') global.loadAllRecentPictures = loadAllRecentPictures;
         if (typeof loadAvailableSources !== 'undefined') global.loadAvailableSources = loadAvailableSources;
         if (typeof updateSourceSelector !== 'undefined') global.updateSourceSelector = updateSourceSelector;
+        if (typeof getRandomOnNewTab !== 'undefined') global.getRandomOnNewTab = getRandomOnNewTab;
+        if (typeof getSelectedBingDate !== 'undefined') global.getSelectedBingDate = getSelectedBingDate;
+        if (typeof getCachedPicture !== 'undefined') global.getCachedPicture = getCachedPicture;
+        if (typeof cachePicture !== 'undefined') global.cachePicture = cachePicture;
+        if (typeof isCacheValid !== 'undefined') global.isCacheValid = isCacheValid;
       })();
     `;
     
@@ -613,30 +619,131 @@ describe('newtab.js Tests', () => {
       }
     });
 
-    test('loadBingPictures should set random selection when pickRandom is true', async () => {
-      const mockPictures = [
-        { date: '2024-01-15', title: 'Bing Picture 1' },
-        { date: '2024-01-14', title: 'Bing Picture 2' },
-      ];
-      
+    test('loadBingPictures should default to "Latest picture" when no date is stored', async () => {
       fetch.mockResolvedValueOnce({
         ok: true,
-        json: async () => mockPictures,
+        json: async () => [{ date: '2024-01-15', title: 'A' }, { date: '2024-01-14', title: 'B' }],
       });
-      
+
       const select = document.getElementById('bingPictureSelect');
-      if (select && mockPictures.length > 0) {
-        // Actually call loadBingPictures with pickRandom=true
-        await loadBingPictures(true);
-        
-        // The function should have set a random value
-        expect(select.value).toBeTruthy();
-        expect(mockPictures.map(p => p.date)).toContain(select.value);
-      }
+      await loadBingPictures();
+
+      expect(select.value).toBe('');
+      expect(select.options[0].textContent).toContain('Latest picture');
+      expect(localStorage.getItem('bing_picture_date')).toBeNull();
+    });
+
+    test('loadBingPictures should keep a stored date selected', async () => {
+      localStorage.setItem(BING_KEY, '2024-01-14');
+      fetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => [{ date: '2024-01-15', title: 'A' }, { date: '2024-01-14', title: 'B' }],
+      });
+
+      const select = document.getElementById('bingPictureSelect');
+      await loadBingPictures();
+
+      expect(select.value).toBe('2024-01-14');
+      expect(select.options.length).toBe(3);
+    });
+
+    test('loadBingPictures should keep a stored date that is no longer in the recent list', async () => {
+      localStorage.setItem(BING_KEY, '2023-12-01');
+      fetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => [{ date: '2024-01-15', title: 'A' }],
+      });
+
+      const select = document.getElementById('bingPictureSelect');
+      await loadBingPictures();
+
+      expect(select.value).toBe('2023-12-01');
+      expect(localStorage.getItem(BING_KEY)).toBe('2023-12-01');
+    });
+  });
+
+  describe('Random mode preference', () => {
+    test('getRandomOnNewTab should default to true when unset', () => {
+      expect(getRandomOnNewTab()).toBe(true);
+    });
+
+    test('getRandomOnNewTab should be true for "true" and false only for "false"', () => {
+      localStorage.setItem('random_on_new_tab', 'true');
+      expect(getRandomOnNewTab()).toBe(true);
+      localStorage.setItem('random_on_new_tab', 'false');
+      expect(getRandomOnNewTab()).toBe(false);
+    });
+
+    test('cachePicture should not overwrite the saved source', () => {
+      localStorage.setItem('picture_source', 'apod');
+      cachePicture({ source: 'bing', date: '2024-01-15', title: 'T' });
+      expect(localStorage.getItem('picture_source')).toBe('apod');
+    });
+  });
+
+  describe('Picture cache', () => {
+    const today = () => new Date().toDateString();
+    const cacheEntry = (data) => {
+      localStorage.setItem('picture_cache', JSON.stringify(data));
+      localStorage.setItem('picture_cache_date', today());
+    };
+
+    test('isCacheValid should use the source stored in the cached picture', () => {
+      localStorage.setItem('picture_source', 'apod');
+      cacheEntry({ source: 'wikipedia', title: 'T', date: '2024-01-15' });
+      expect(isCacheValid('wikipedia')).toBe(true);
+      expect(isCacheValid('apod')).toBe(false);
+    });
+
+    test('isCacheValid should be false for a cache from another day', () => {
+      cacheEntry({ source: 'apod', title: 'T' });
+      localStorage.setItem('picture_cache_date', 'Mon Jan 01 2001');
+      expect(isCacheValid('apod')).toBe(false);
+    });
+
+    test('getCachedPicture should skip the cache for Bing latest', () => {
+      cacheEntry({ source: 'bing', title: 'T', date: '2024-01-15' });
+      expect(getCachedPicture('bing')).toBeNull();
+    });
+
+    test('getCachedPicture should return Bing cache when the selected date matches', () => {
+      localStorage.setItem(BING_KEY, '2024-01-15');
+      cacheEntry({ source: 'bing', title: 'T', date: '2024-01-15' });
+      expect(getCachedPicture('bing').date).toBe('2024-01-15');
+    });
+
+    test('getCachedPicture should ignore Bing cache when the selected date differs', () => {
+      localStorage.setItem(BING_KEY, '2024-01-14');
+      cacheEntry({ source: 'bing', title: 'T', date: '2024-01-15' });
+      expect(getCachedPicture('bing')).toBeNull();
+    });
+
+    test('getCachedPicture should still serve cache for non-Bing sources', () => {
+      cacheEntry({ source: 'apod', title: 'T', date: '2024-01-15' });
+      expect(getCachedPicture('apod').title).toBe('T');
     });
   });
 
   describe('Fetch Picture', () => {
+    test('fetchPicture should request /latest/bing/ when no Bing date is selected', async () => {
+      fetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ title: 'T', date: '2024-01-15' }),
+      });
+      await fetchPicture('bing');
+      expect(fetch).toHaveBeenCalledWith('http://localhost:8000/api/pictures/latest/bing/');
+    });
+
+    test('fetchPicture should request the selected Bing date', async () => {
+      localStorage.setItem(BING_KEY, '2024-01-10');
+      fetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ title: 'T', date: '2024-01-10' }),
+      });
+      await fetchPicture('bing');
+      expect(fetch).toHaveBeenCalledWith('http://localhost:8000/api/pictures/date/2024-01-10/bing/');
+    });
+
     test('fetchPicture should construct correct URL for APOD', () => {
       const source = 'apod';
       const url = `http://localhost:8000/api/pictures/today/${source}/`;
