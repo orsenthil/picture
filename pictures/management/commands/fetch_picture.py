@@ -253,7 +253,7 @@ class Command(BaseCommand):
     def process_text(self, picture, source):
         """
         Process picture explanation with OpenRouter using the unified function.
-        Creates a short, high-quality phrase (max 10 words) describing the picture.
+        Creates a short, high-quality phrase describing the picture and where it is.
         Used for all picture sources.
         """
         try:
@@ -268,10 +268,11 @@ class Command(BaseCommand):
             context = context_map.get(source, 'general')
             
             # Use unified processing function for all sources
-            # This creates a short, high-quality phrase (max 10 words)
+            # This creates a short phrase naming the subject and its place
             processed_text = text_processor.process_picture_description(
                 picture.original_explanation,
-                context
+                context,
+                title=picture.title
             )
 
             # Sanitize processed text to remove HTML entities
