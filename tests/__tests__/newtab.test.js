@@ -116,6 +116,7 @@ describe('newtab.js Tests', () => {
         if (typeof loadBingPictures !== 'undefined') global.loadBingPictures = loadBingPictures;
         if (typeof fetchPicture !== 'undefined') global.fetchPicture = fetchPicture;
         if (typeof normalizePictureData !== 'undefined') global.normalizePictureData = normalizePictureData;
+        if (typeof calculateOptimalDisplay !== 'undefined') global.calculateOptimalDisplay = calculateOptimalDisplay;
         if (typeof displayPicture !== 'undefined') global.displayPicture = displayPicture;
         if (typeof getSelectedSource !== 'undefined') global.getSelectedSource = getSelectedSource;
         if (typeof setSelectedSource !== 'undefined') global.setSelectedSource = setSelectedSource;
@@ -538,49 +539,35 @@ describe('newtab.js Tests', () => {
   });
 
   describe('Calculate Optimal Display', () => {
-    test('calculateOptimalDisplay should handle missing dimensions', () => {
-      const viewportWidth = 1920;
-      const viewportHeight = 1080;
-      const imageWidth = null;
-      const imageHeight = null;
-      
-      // Simplified: always returns cover mode
-      const result = {
-        objectFit: 'cover',
-        objectPosition: 'center',
-        scale: 1,
-        mode: 'Cover',
-        displayWidth: viewportWidth,
-        displayHeight: viewportHeight,
-      };
-      
+    test('uses cover when the dimensions are unknown', () => {
+      const result = calculateOptimalDisplay(1920, 1080, null, null);
       expect(result.objectFit).toBe('cover');
       expect(result.mode).toBe('Cover');
     });
 
-    test('calculateOptimalDisplay should use simple cover strategy', () => {
-      const viewportWidth = 1920;
-      const viewportHeight = 1080;
-      const imageWidth = 3840;
-      const imageHeight = 2160;
-      
-      // Simplified: just calculate scale for cover
-      const scaleToFitWidth = viewportWidth / imageWidth;
-      const scaleToFitHeight = viewportHeight / imageHeight;
-      const scale = Math.max(scaleToFitWidth, scaleToFitHeight);
-      
-      const result = {
-        objectFit: 'cover',
-        objectPosition: 'center',
-        scale: scale.toFixed(2),
-        mode: 'Cover',
-        displayWidth: viewportWidth,
-        displayHeight: viewportHeight,
-      };
-      
+    test('uses cover when the picture has the same shape as the screen (Bing 16:9)', () => {
+      const result = calculateOptimalDisplay(1920, 1080, 3840, 2160);
       expect(result.objectFit).toBe('cover');
-      expect(result.mode).toBe('Cover');
-      expect(parseFloat(result.scale)).toBeCloseTo(0.5, 1);
+      expect(result.scale).toBe('0.50');
+    });
+
+    test('uses cover when only a little would be cropped (16:10 screen, 16:9 picture)', () => {
+      expect(calculateOptimalDisplay(1920, 1200, 3840, 2160).objectFit).toBe('cover');
+    });
+
+    test('shows a square picture whole on a wide screen (APOD)', () => {
+      const result = calculateOptimalDisplay(2556, 1323, 4000, 4000);
+      expect(result.objectFit).toBe('contain');
+      expect(result.mode).toBe('Fit');
+      expect(result.scale).toBe('0.33');   // limited by the screen height
+    });
+
+    test('shows a portrait picture whole on a wide screen', () => {
+      expect(calculateOptimalDisplay(1920, 1080, 2000, 3000).objectFit).toBe('contain');
+    });
+
+    test('shows a very wide panorama whole on a normal screen', () => {
+      expect(calculateOptimalDisplay(1920, 1080, 6000, 1500).objectFit).toBe('contain');
     });
   });
 

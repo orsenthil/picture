@@ -1,31 +1,37 @@
 // Rendering: image sizing, text sanitising, picture display, loading/error states.
 
 // Calculate simple display settings based on viewport and image dimensions
+// Fill the screen (cover) only when little of the picture would be cropped. A picture whose
+// shape is far from the screen's (a square APOD on a wide monitor, a portrait photo) is shown
+// whole on the black background instead of having its top and bottom cut off.
+const MAX_CROPPED_SHARE = 0.25;
+
 function calculateOptimalDisplay(viewportWidth, viewportHeight, imageWidth, imageHeight) {
-    if (!imageWidth || !imageHeight) {
-        return {
-            objectFit: 'cover',
-            objectPosition: 'center',
-            scale: 1,
-            mode: 'Cover',
-            displayWidth: viewportWidth,
-            displayHeight: viewportHeight
-        };
-    }
-    
-    // Simple cover strategy with basic scaling calculation
-    const scaleToFitWidth = viewportWidth / imageWidth;
-    const scaleToFitHeight = viewportHeight / imageHeight;
-    const scale = Math.max(scaleToFitWidth, scaleToFitHeight);
-    
-    return {
-        objectFit: 'cover',
+    const display = (objectFit, mode, scale) => ({
+        objectFit: objectFit,
         objectPosition: 'center',
-        scale: scale.toFixed(2),
-        mode: 'Cover',
+        scale: scale,
+        mode: mode,
         displayWidth: viewportWidth,
         displayHeight: viewportHeight
-    };
+    });
+
+    if (!imageWidth || !imageHeight) {
+        return display('cover', 'Cover', 1);
+    }
+
+    const scaleToFitWidth = viewportWidth / imageWidth;
+    const scaleToFitHeight = viewportHeight / imageHeight;
+
+    // Share of the picture that cover would cut off: 0 when the shapes match
+    const imageRatio = imageWidth / imageHeight;
+    const viewportRatio = viewportWidth / viewportHeight;
+    const croppedShare = 1 - Math.min(imageRatio / viewportRatio, viewportRatio / imageRatio);
+
+    if (croppedShare <= MAX_CROPPED_SHARE) {
+        return display('cover', 'Cover', Math.max(scaleToFitWidth, scaleToFitHeight).toFixed(2));
+    }
+    return display('contain', 'Fit', Math.min(scaleToFitWidth, scaleToFitHeight).toFixed(2));
 }
 
 function applyImageDisplaySettings(settings, viewportWidth, viewportHeight, imageWidth, imageHeight) {
