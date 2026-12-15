@@ -57,6 +57,20 @@
                     </label>
                 </div>
                 
+                <!-- TV only: how often the slideshow moves on -->
+                <div class="settings-item tv-only">
+                    <label class="settings-label" for="slideshowInterval">
+                        <span>Slideshow</span>
+                    </label>
+                    <select id="slideshowInterval" class="settings-select">
+                        <option value="0">Off</option>
+                        <option value="30">Every 30 seconds</option>
+                        <option value="60">Every minute</option>
+                        <option value="300">Every 5 minutes</option>
+                        <option value="900">Every 15 minutes</option>
+                    </select>
+                </div>
+                
                 <!-- Secondary: Change Source -->
                 <div class="settings-item">
                     <label class="settings-label">
@@ -73,7 +87,7 @@
                 </div>
                 
                 <!-- Toggle Random on New Tab -->
-                <div class="settings-item">
+                <div class="settings-item tv-hide">
                     <label class="settings-label">
                         <span>Random on New Tab</span>
                         <input type="checkbox" id="toggleRandom" class="settings-checkbox">
@@ -82,7 +96,7 @@
                 </div>
                 
                 <!-- Dimensions Display -->
-                <div class="settings-item">
+                <div class="settings-item tv-hide">
                     <label class="settings-label">
                         <span>Show Dimensions</span>
                         <input type="checkbox" id="toggleDimensions" class="settings-checkbox">
@@ -91,7 +105,7 @@
                 </div>
                 
                 <!-- Hide the settings button (bring it back from the top-right corner) -->
-                <div class="settings-item">
+                <div class="settings-item tv-hide">
                     <label class="settings-label">
                         <span>Hide Settings Button</span>
                         <input type="checkbox" id="toggleHideSettings" class="settings-checkbox">
@@ -100,8 +114,8 @@
                 </div>
                 
                 <!-- Extension Store Links -->
-                <div class="settings-divider"></div>
-                <div class="settings-item">
+                <div class="settings-divider tv-hide"></div>
+                <div class="settings-item tv-hide">
                     <label class="settings-label">
                         <span>Get Extension</span>
                     </label>
@@ -165,6 +179,7 @@
     <script src="{% static 'pictures/js/settings.js' %}"></script>
     <script src="{% static 'pictures/js/settings-button.js' %}"></script>
     <script src="{% static 'pictures/js/description-autohide.js' %}"></script>
+    <script src="{% static 'pictures/js/tv-mode.js' %}"></script>
     <script src="{% static 'pictures/js/main.js' %}"></script>
 </body>
 </html>

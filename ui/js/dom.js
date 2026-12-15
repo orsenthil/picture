@@ -27,3 +27,4 @@ const toggleAutoHide = document.getElementById('toggleAutoHide');
 const autoHideItem = document.getElementById('autoHideItem');
 const toggleHideSettings = document.getElementById('toggleHideSettings');
 const settingsHint = document.getElementById('settingsHint');
+const slideshowInterval = document.getElementById('slideshowInterval');

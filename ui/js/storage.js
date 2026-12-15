@@ -8,6 +8,9 @@ const INFO_PANEL_VISIBLE_KEY = 'info_panel_visible';  // Store info panel visibi
 const RANDOM_ON_NEW_TAB_KEY = 'random_on_new_tab';  // Store random on new tab preference
 const AUTO_HIDE_DESCRIPTION_KEY = 'auto_hide_description';  // Store whether the description auto-hides
 const SETTINGS_BUTTON_HIDDEN_KEY = 'settings_button_hidden';  // Store whether the settings button is hidden
+const TV_SLIDESHOW_KEY = 'tv_slideshow_seconds';  // TV mode: seconds between pictures (0 = off)
+const TV_SLIDESHOW_CHOICES = [0, 30, 60, 300, 900];
+const TV_SLIDESHOW_DEFAULT = 60;
 
 const SOURCES_CACHE_KEY = 'available_sources_cache';
 const SOURCES_CACHE_DATE_KEY = 'available_sources_cache_date';
@@ -26,6 +29,17 @@ function getAutoHideDescription() {
 
 function getSettingsButtonHidden() {
     return localStorage.getItem(SETTINGS_BUTTON_HIDDEN_KEY) === 'true';  // Default: visible
+}
+
+function getTvSlideshowSeconds() {
+    const stored = localStorage.getItem(TV_SLIDESHOW_KEY);
+    if (stored === null) return TV_SLIDESHOW_DEFAULT;
+    const seconds = Number(stored);
+    return TV_SLIDESHOW_CHOICES.includes(seconds) ? seconds : TV_SLIDESHOW_DEFAULT;
+}
+
+function setTvSlideshowSeconds(seconds) {
+    localStorage.setItem(TV_SLIDESHOW_KEY, String(Number(seconds)));
 }
 
 function getRandomOnNewTab() {
