@@ -52,3 +52,12 @@ def strip_bracketed_text(text):
         previous = text
         text = _BRACKETED_PATTERN.sub('', text)
     return re.sub(r'\s{2,}', ' ', text).strip()
+
+
+def strip_html(text):
+    """Turn an HTML fragment into plain text: drop tags, decode entities, collapse whitespace."""
+    if not text:
+        return ''
+    text = re.sub(r'<br\s*/?>', ' ', text, flags=re.IGNORECASE)
+    text = re.sub(r'<[^>]+>', '', text)
+    return re.sub(r'\s+', ' ', html.unescape(text)).strip()

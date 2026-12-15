@@ -7,7 +7,7 @@ from abc import ABC, abstractmethod
 from datetime import date
 from typing import Dict, Any
 import requests
-from django.conf import settings
+from .utils import strip_html
 
 
 class BasePictureFetcher(ABC):
@@ -44,44 +44,52 @@ class BasePictureFetcher(ABC):
 
 
 class APODFetcher(BasePictureFetcher):
-    """Fetcher for NASA Astronomy Picture of the Day"""
-    
+    """Fetcher for NASA Astronomy Picture of the Day (science.nasa.gov APOD Basic JSON API)
+
+    No API key is needed. The API returns one entry per day, addressed by the legacy
+    YYMMDD date code. Its `url` field is the article page, so the image comes from
+    `hdurl`; video days have no playable URL, only a still image in `hdurl`.
+    """
+
     source_name = 'apod'
-    
+    API_URL = 'https://science.nasa.gov/wp-json/wp/v2/apod-basic'
+
+    # "<strong>Explanation:</strong>" label at the start, "Tomorrow's picture" teaser at the end
+    _EXPLANATION_LABEL = re.compile(r'^\s*<strong>\s*Explanation:\s*</strong>', re.IGNORECASE)
+    _TOMORROW_TEASER = re.compile(r'(?:<br\s*/?>\s*)*<strong>\s*Tomorrow.s picture:?\s*</strong>.*$',
+                                  re.IGNORECASE | re.DOTALL)
+
     def fetch(self, target_date: date) -> Dict[str, Any]:
-        """Fetch APOD from NASA API"""
-        api_key = settings.NASA_API_KEY
-        url = 'https://api.nasa.gov/planetary/apod'
-        
-        params = {
-            'api_key': api_key,
-            'date': target_date.strftime('%Y-%m-%d')
-        }
-        
-        response = requests.get(url, params=params, timeout=30)
+        """Fetch APOD for a date from the NASA Science API"""
+        url = f"{self.API_URL}/{target_date.strftime('%y%m%d')}"
+
+        response = requests.get(url, timeout=30)
         response.raise_for_status()
-        
+
         data = response.json()
-        
-        date_str = data['date'].replace('-', '')[2:]
-        nasa_url = f"https://apod.nasa.gov/apod/ap{date_str}.html"
-        
+
+        image_url = data.get('hdurl')
+        if not image_url:
+            raise ValueError(f"APOD for {target_date} has no image")
+
+        explanation = self._TOMORROW_TEASER.sub('', data.get('explanation', ''))
+        explanation = self._EXPLANATION_LABEL.sub('', explanation)
+
         return {
-            'title': data['title'],
+            'title': strip_html(data['title']),
             'date': data['date'],
-            'explanation': data['explanation'],
-            'image_url': data.get('url', ''),
-            'hd_image_url': data.get('hdurl'),
-            'thumbnail_url': data.get('thumbnail_url'),
-            'media_type': data.get('media_type', 'image'),
-            'copyright': data.get('copyright'),
-            'source_url': nasa_url,
+            'explanation': strip_html(explanation),
+            'image_url': image_url,
+            'hd_image_url': image_url,
+            'thumbnail_url': None,
+            'media_type': 'image',
+            'copyright': strip_html(data.get('copyright')) or None,
+            'source_url': data.get('permalink') or self.get_source_url(target_date),
         }
-    
+
     def get_source_url(self, picture_date: date) -> str:
-        """Get NASA APOD URL for a date"""
-        date_str = picture_date.strftime('%y%m%d')
-        return f"https://apod.nasa.gov/apod/ap{date_str}.html"
+        """Get NASA APOD page URL for a date"""
+        return f"https://science.nasa.gov/apod/?date={picture_date.strftime('%y%m%d')}"
 
 
 class WikipediaPODFetcher(BasePictureFetcher):

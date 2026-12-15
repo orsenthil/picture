@@ -67,11 +67,6 @@ spec:
             configMapKeyRef:
               name: pictureoftheday-config
               key: ALLOWED_HOSTS
-        - name: NASA_API_KEY
-          valueFrom:
-            secretKeyRef:
-              name: pictureoftheday-secrets
-              key: NASA_API_KEY
         - name: OPENAI_API_KEY
           valueFrom:
             secretKeyRef:

@@ -181,9 +181,9 @@ function displayPicture(data) {
         if (data.source_url) {
             sourceLink.href = data.source_url;
         } else if (data.date) {
-            sourceLink.href = `https://apod.nasa.gov/apod/ap${data.date.replace(/-/g, '').substring(2)}.html`;
+            sourceLink.href = `https://science.nasa.gov/apod/?date=${data.date.replace(/-/g, '').substring(2)}`;
         } else {
-            sourceLink.href = 'https://apod.nasa.gov/';
+            sourceLink.href = 'https://science.nasa.gov/apod/';
         }
             sourceLink.title = `Visit ${sourceNames[data.source]}`;
         } else if (data.source === 'bing') {
