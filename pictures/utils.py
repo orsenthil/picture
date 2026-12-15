@@ -2,6 +2,7 @@
 Utility functions for the pictures app
 """
 import html
+import re
 
 
 def sanitize_html_entities(text):
@@ -32,3 +33,22 @@ def sanitize_html_entities(text):
     
     return sanitized
 
+
+
+_BRACKETED_PATTERN = re.compile(r'\s*(?:\([^()]*\)|\[[^\[\]]*\])')
+
+
+def strip_bracketed_text(text):
+    """
+    Remove parenthesised/bracketed segments such as "(© Getty Images)".
+
+    These are usually credits or copyright notes that add nothing to a short
+    caption and only take up screen space. Repeats to handle simple nesting.
+    """
+    if not text:
+        return text
+    previous = None
+    while previous != text:
+        previous = text
+        text = _BRACKETED_PATTERN.sub('', text)
+    return re.sub(r'\s{2,}', ' ', text).strip()

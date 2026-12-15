@@ -9,6 +9,7 @@ from io import BytesIO
 from PIL import Image
 from django.conf import settings
 from openai import OpenAI, RateLimitError
+from .utils import strip_bracketed_text
 
 
 class ImageProcessor:
@@ -153,6 +154,8 @@ class TextProcessor:
         }
         guidance = context_guidance.get(context, context_guidance['general'])
 
+        cleaned_text = strip_bracketed_text(original_text)
+
         prompt = f"""Read the following picture description and write a single high-quality phrase, maximum 10 words, that describes what the picture shows.
 
 {guidance}
@@ -160,11 +163,12 @@ class TextProcessor:
 Rules:
 - Maximum 10 words
 - No links, no citations, no Wikipedia references
+- No text in parentheses or brackets (e.g. no copyright or photo credits)
 - No trailing period
 - Plain text only, no preamble or explanation
 
 Original description:
-{original_text}
+{cleaned_text}
 
 Return ONLY the phrase:"""
 
@@ -198,6 +202,7 @@ Return ONLY the phrase:"""
             time.sleep(delay)
             delay *= 2
 
+        result = strip_bracketed_text(result)
         return self._enforce_word_limit(result, max_words=10)
 
     @staticmethod
