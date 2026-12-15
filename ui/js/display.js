@@ -286,7 +286,52 @@ function displayPicture(data) {
     }
 }
 
+// Loading messages: shown while a picture loads, and swapped for another every few seconds
+// if the wait drags on. They do not name the source, so the same pool works for all of them.
+const LOADING_MESSAGES = [
+    'Bringing up the magical picture…',
+    'Summoning today\'s picture…',
+    'Dusting off the frame…',
+    'Asking the universe nicely…',
+    'Unrolling the canvas…',
+    'Polishing the pixels…',
+    'Waking up the pixels…',
+    'Tuning the telescope…',
+    'Catching a ray of light…',
+    'Conjuring a view…',
+    'Brewing the colors…',
+    'Hanging the picture on the wall…',
+    'Sprinkling a little stardust…',
+    'Opening a window to somewhere lovely…'
+];
+const LOADING_MESSAGE_INTERVAL_MS = 3500;
+let loadingMessageTimer = null;
+let lastLoadingMessage = null;
+
+// A random message, never the same one twice in a row
+function pickLoadingMessage() {
+    let message;
+    do {
+        message = LOADING_MESSAGES[Math.floor(Math.random() * LOADING_MESSAGES.length)];
+    } while (message === lastLoadingMessage && LOADING_MESSAGES.length > 1);
+    lastLoadingMessage = message;
+    return message;
+}
+
+// Safe to call more than once for the same wait: it keeps the message already on screen
+function showLoadingMessage() {
+    if (loadingMessageTimer || !loadingText) {
+        return;
+    }
+    loadingText.textContent = pickLoadingMessage();
+    loadingMessageTimer = setInterval(() => {
+        loadingText.textContent = pickLoadingMessage();
+    }, LOADING_MESSAGE_INTERVAL_MS);
+}
+
 function hideLoading() {
+    clearInterval(loadingMessageTimer);
+    loadingMessageTimer = null;
     setTimeout(() => {
         loading.classList.add('hidden');
     }, 300);
