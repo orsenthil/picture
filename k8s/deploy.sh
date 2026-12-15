@@ -129,24 +129,24 @@ if ! kubectl get deployment "$DEPLOYMENT_NAME" -n "$NAMESPACE" &> /dev/null; the
     exit 1
 fi
 
-# Restart deployment by setting an annotation with current timestamp
-# This forces Kubernetes to recreate the pods
-TIMESTAMP=$(date +%s)
-kubectl annotate deployment "$DEPLOYMENT_NAME" -n "$NAMESPACE" \
-    "deployment.kubernetes.io/restartedAt=$TIMESTAMP" \
-    --overwrite &> /dev/null || true
+# "rollout restart" changes the pod template, which is what makes Kubernetes replace the pods
+# (annotating the Deployment object itself does not). imagePullPolicy is Always, so the new
+# pods pull the latest image.
+if ! kubectl rollout restart deployment/"$DEPLOYMENT_NAME" -n "$NAMESPACE"; then
+    echo -e "${RED}Error: could not restart deployment '$DEPLOYMENT_NAME'${NC}"
+    exit 1
+fi
 
 echo "Deployment restart triggered..."
 echo ""
 
-# Wait for rollout to start
-echo "Waiting for rollout to start..."
-sleep 2
-
 # Show rollout status
 echo ""
 echo -e "${GREEN}Rollout status:${NC}"
-kubectl rollout status deployment/"$DEPLOYMENT_NAME" -n "$NAMESPACE" --timeout=300s
+if ! kubectl rollout status deployment/"$DEPLOYMENT_NAME" -n "$NAMESPACE" --timeout=300s; then
+    echo -e "${RED}Rollout did not finish in time. Check: kubectl get pods -n $NAMESPACE${NC}"
+    exit 1
+fi
 
 echo ""
 echo -e "${GREEN}Deployment restarted successfully!${NC}"
