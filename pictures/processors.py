@@ -128,6 +128,11 @@ class ImageProcessor:
 class TextProcessor:
     """Handles text processing with OpenRouter"""
 
+    # The free auto-routed model reasons before answering, and that hidden reasoning
+    # counts against max_tokens (~400-500 tokens in practice). With a small limit it
+    # stops mid-reasoning and returns no content, so leave plenty of room.
+    MAX_TOKENS = 1000
+
     def __init__(self, api_key=None):
         self.client = OpenAI(api_key=api_key or settings.OPENROUTER_API_KEY,
                              base_url='https://openrouter.ai/api/v1')
@@ -175,6 +180,7 @@ Return ONLY the phrase:"""
         max_attempts = 4
         delay = 5
         result = None
+        reason = 'no response'
         for attempt in range(1, max_attempts + 1):
             try:
                 response = self.client.chat.completions.create(
@@ -184,20 +190,28 @@ Return ONLY the phrase:"""
                         {"role": "user", "content": prompt}
                     ],
                     temperature=0.7,
-                    max_tokens=40
+                    max_tokens=self.MAX_TOKENS
                 )
-                content = response.choices[0].message.content
+                choice = response.choices[0]
+                content = choice.message.content
                 candidate = self._clean_candidate(content) if content else None
                 if candidate and self._is_valid_caption(candidate):
                     result = candidate
                     break
-            except RateLimitError:
-                pass
+                if not content:
+                    reason = f'empty reply (finish_reason={choice.finish_reason})'
+                else:
+                    reason = f'reply rejected as not a caption: {candidate[:60]!r}'
+            except RateLimitError as e:
+                reason = f'rate limited: {e}'
+                if 'per-day' in str(e):
+                    # A daily quota will not clear in a few seconds, so do not retry
+                    raise ValueError(f'OpenRouter daily free limit reached: {e}') from e
 
             if attempt == max_attempts:
                 raise ValueError(
                     f"OpenRouter returned no usable caption after {max_attempts} attempts "
-                    f"for description: {original_text[:80]!r}..."
+                    f"({reason}) for description: {original_text[:80]!r}..."
                 )
             time.sleep(delay)
             delay *= 2
