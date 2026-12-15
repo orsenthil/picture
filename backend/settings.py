@@ -86,6 +86,8 @@ USE_TZ = True
 
 STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
+# Shared new-tab UI (also used by the browser extension); served as pictures/...
+STATICFILES_DIRS = [('pictures', BASE_DIR / 'ui')]
 
 STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
 

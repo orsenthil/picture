@@ -12,6 +12,9 @@ TEMP_DIR=$(mktemp -d)
 
 echo "Packaging browser extension..."
 
+# Refresh extension/ui from the shared ui/ directory
+"$SCRIPT_DIR/sync-ui.sh"
+
 # Check if extension directory exists
 if [ ! -d "$EXTENSION_DIR" ]; then
     echo "Error: extension directory not found!"
@@ -92,7 +95,7 @@ else
 fi
 
 # Check for required files
-REQUIRED_FILES=("manifest.json" "config.js" "newtab.html" "newtab.js" "styles.css")
+REQUIRED_FILES=("manifest.json" "config.js" "newtab.html" "ui/styles.css" "ui/js/main.js")
 for file in "${REQUIRED_FILES[@]}"; do
     if [ ! -f "$TEMP_DIR/$file" ]; then
         echo "Warning: Required file $file not found!"
