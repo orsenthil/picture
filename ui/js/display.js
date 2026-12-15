@@ -133,6 +133,7 @@ function normalizePictureData(data, source) {
 }
 
 function displayPicture(data) {
+    if (infoPanel) infoPanel.classList.remove('pinned');
     if (!data) {
         throw new Error('No data received');
     }
@@ -292,4 +293,6 @@ function showError(message) {
     hideLoading();
     
     setInfoPanelVisible(true);
+    // Errors must stay readable even when the description auto-hides
+    if (infoPanel) infoPanel.classList.add('pinned');
 }

@@ -139,6 +139,12 @@ describe('newtab.js Tests', () => {
         if (typeof REVEAL_LINGER_MS !== 'undefined') global.REVEAL_LINGER_MS = REVEAL_LINGER_MS;
         if (typeof REVEAL_ZONE_PX !== 'undefined') global.REVEAL_ZONE_PX = REVEAL_ZONE_PX;
         if (typeof HINT_MS !== 'undefined') global.HINT_MS = HINT_MS;
+        if (typeof getAutoHideDescription !== 'undefined') global.getAutoHideDescription = getAutoHideDescription;
+        if (typeof applyAutoHideDescription !== 'undefined') global.applyAutoHideDescription = applyAutoHideDescription;
+        if (typeof isInDescriptionZone !== 'undefined') global.isInDescriptionZone = isInDescriptionZone;
+        if (typeof DESCRIPTION_ZONE_PX !== 'undefined') global.DESCRIPTION_ZONE_PX = DESCRIPTION_ZONE_PX;
+        if (typeof DESCRIPTION_HIDE_DELAY_MS !== 'undefined') global.DESCRIPTION_HIDE_DELAY_MS = DESCRIPTION_HIDE_DELAY_MS;
+        if (typeof showError !== 'undefined') global.showError = showError;
       })();
     `;
     
@@ -1080,6 +1086,118 @@ describe('newtab.js Tests', () => {
       document.getElementById('sourceSelect').dispatchEvent(
         new KeyboardEvent('keydown', { key: 's', bubbles: true }));
       expect(panel().classList.contains('visible')).toBe(false);
+    });
+  });
+
+  describe('Auto hide description', () => {
+    const panel = () => document.getElementById('infoPanel');
+    const autoHideSwitch = () => document.getElementById('toggleAutoHide');
+    const autoHideRow = () => document.getElementById('autoHideItem');
+    const displaySwitch = () => document.getElementById('toggleDescription');
+    const bottom = () => ({ clientX: 300, clientY: window.innerHeight - 10 });
+    const middle = () => ({ clientX: 300, clientY: 200 });
+    const move = (pos, target = document) =>
+      target.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, ...pos }));
+    const setSwitch = (el, checked) => {
+      el.checked = checked;
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+    const enable = () => setSwitch(autoHideSwitch(), true);
+
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+
+    test('is off by default and the description is shown normally', () => {
+      expect(getAutoHideDescription()).toBe(false);
+      expect(autoHideSwitch().checked).toBe(false);
+      expect(panel().classList.contains('auto-hide')).toBe(false);
+      expect(autoHideRow().classList.contains('hidden')).toBe(false);
+    });
+
+    test('turning it on marks the panel auto-hide and saves the choice', () => {
+      enable();
+      expect(panel().classList.contains('auto-hide')).toBe(true);
+      expect(localStorage.getItem('auto_hide_description')).toBe('true');
+    });
+
+    test('the option only shows while Display Description is on', () => {
+      enable();
+      setSwitch(displaySwitch(), false);
+      expect(autoHideRow().classList.contains('hidden')).toBe(true);
+      expect(panel().classList.contains('auto-hide')).toBe(false);  // description is simply off
+
+      setSwitch(displaySwitch(), true);
+      expect(autoHideRow().classList.contains('hidden')).toBe(false);
+      expect(panel().classList.contains('auto-hide')).toBe(true);   // saved choice comes back
+    });
+
+    test('a saved preference is applied', () => {
+      localStorage.setItem('auto_hide_description', 'true');
+      applyAutoHideDescription();
+      expect(panel().classList.contains('auto-hide')).toBe(true);
+      expect(autoHideSwitch().checked).toBe(true);
+    });
+
+    test('the reveal zone is the bottom strip of the page', () => {
+      expect(isInDescriptionZone(window.innerHeight - 1)).toBe(true);
+      expect(isInDescriptionZone(window.innerHeight - DESCRIPTION_ZONE_PX - 1)).toBe(false);
+    });
+
+    test('moving the cursor to the bottom shows the description', () => {
+      enable();
+      move(bottom());
+      expect(panel().classList.contains('revealed')).toBe(true);
+    });
+
+    test('it hides again shortly after the cursor moves away', () => {
+      enable();
+      move(bottom());
+      move(middle());
+      expect(panel().classList.contains('revealed')).toBe(true);   // not instantly
+      jest.advanceTimersByTime(DESCRIPTION_HIDE_DELAY_MS);
+      expect(panel().classList.contains('revealed')).toBe(false);
+    });
+
+    test('moving back to the bottom cancels a pending hide', () => {
+      enable();
+      move(bottom());
+      move(middle());
+      jest.advanceTimersByTime(DESCRIPTION_HIDE_DELAY_MS - 100);
+      move(bottom());
+      jest.advanceTimersByTime(DESCRIPTION_HIDE_DELAY_MS);
+      expect(panel().classList.contains('revealed')).toBe(true);
+    });
+
+    test('it stays while the cursor is over the description itself', () => {
+      enable();
+      move(bottom());
+      move(middle(), document.getElementById('apodDescription'));  // above the strip, but on the text
+      jest.advanceTimersByTime(DESCRIPTION_HIDE_DELAY_MS * 3);
+      expect(panel().classList.contains('revealed')).toBe(true);
+    });
+
+    test('a click or tap at the bottom shows it; a tap elsewhere hides it at once', () => {
+      enable();
+      document.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, ...bottom() }));
+      expect(panel().classList.contains('revealed')).toBe(true);
+
+      document.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, ...middle() }));
+      jest.advanceTimersByTime(0);
+      expect(panel().classList.contains('revealed')).toBe(false);
+    });
+
+    test('nothing happens at the bottom when auto hide is off', () => {
+      move(bottom());
+      expect(panel().classList.contains('revealed')).toBe(false);
+    });
+
+    test('an error stays visible, and the next picture clears that', () => {
+      enable();
+      showError('Backend unreachable');
+      expect(panel().classList.contains('pinned')).toBe(true);
+
+      displayPicture({ title: 'T', date: '2024-01-15', display_explanation: 'x', display_image_url: 'https://example.com/a.jpg' });
+      expect(panel().classList.contains('pinned')).toBe(false);
     });
   });
 });
