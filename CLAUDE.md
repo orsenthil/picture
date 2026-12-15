@@ -31,7 +31,7 @@ cd tests && npm install && npm test
 npx jest -t "test name"                  # single test
 ```
 
-`./sync-ui.sh` copies `ui/` into `extension/ui/` (needed for unpacked loading). `./package-extension.sh` builds `picture-of-the-day-extension.zip` for store upload. `k8s/deploy.sh [--apply|--apply-only]` deploys to Kubernetes (namespace `pictureoftheday`).
+`./sync-ui.sh` copies `ui/` into `extension/ui/` (needed for unpacked loading). `./package-extension.sh [chrome|edge|brave|firefox]` builds store packages into `dist/` (`./bump-extension-version.sh X.Y.Z` sets the version in both manifests). CI is `.github/workflows/ci.yml`; releases are made by hand with `.github/workflows/release.yml` — see `docs/PUBLISHING.md`. `k8s/deploy.sh [--apply|--apply-only]` deploys to Kubernetes (namespace `pictureoftheday`).
 
 ## Architecture
 
@@ -43,4 +43,4 @@ npx jest -t "test name"                  # single test
 ## Gotchas
 
 - The new-tab UI has a single source of truth: `ui/styles.css` and `ui/js/*.js` (plain classic scripts loaded in the order listed in the `<script>` tags: dom → storage → api → sources → cache → display → settings → main). Django serves `ui/` as `pictures/...` static files (`STATICFILES_DIRS`); the extension uses a generated, git-ignored copy at `extension/ui/` — run `./sync-ui.sh` after editing `ui/` and before loading the extension unpacked (`package-extension.sh` does it automatically). Only the two thin HTML shells (`extension/newtab.html`, `pictures/templates/pictures/picture_of_the_day.html`) and the config (`extension/config*.js`, `pictures/static/pictures/config.js`) are per-platform; Jest checks their bodies stay identical.
-- Extension has dev vs production variants: `config.js` / `manifest.json` point at localhost; `config.production.js` / `manifest.production.json` are swapped in by `package-extension.sh`. Edit both when changing the API URL or manifest permissions.
+- Extension has dev vs production variants: `config.js` / `manifest.json` point at localhost; `config.production.js` / `manifest.production.json` are what `package-extension.sh` packages. Edit both when changing the API URL or manifest permissions.

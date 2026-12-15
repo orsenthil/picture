@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Picture of the Day",
-  "version": "0.0.7",
+  "version": "0.0.8",
   "description": "Transform your new tab daily pictures from NASA, Wikipedia, and Bing with AI enhanced information.",
   "icons": {
     "16": "icons/icon-16.png",
@@ -14,7 +14,6 @@
   "host_permissions": [
     "http://localhost:8000/*",
     "https://picture.learntosolveit.com/*",
-    "https://api.nasa.gov/*",
     "https://www.googletagmanager.com/*"
   ],
   "chrome_url_overrides": {
@@ -33,7 +32,6 @@
           "https://picture.learntosolveit.com/*"
         ],
         "optional": [
-          "https://api.nasa.gov/*",
           "https://www.googletagmanager.com/*"
         ]
       }
