@@ -8,6 +8,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Commands
 
+`./dev.sh {setup|fetch|run|test|extension|all}` wraps the local workflow below (venv in `venv/`, SQLite, `.env` created from `.env.example`).
+
 Python (config via `.env`, see `.env.example`; SQLite by default, Postgres via `DB_*` vars):
 
 ```bash
