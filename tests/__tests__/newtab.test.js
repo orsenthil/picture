@@ -19,11 +19,34 @@ const htmlContent = fs.readFileSync(
   'utf8'
 );
 
-// Load the newtab.js file
-const newtabJsContent = fs.readFileSync(
-  path.join(__dirname, '../../extension/newtab.js'),
-  'utf8'
-);
+// Load the shared UI scripts in the order the extension page loads them
+// (the <script src="ui/js/..."> tags in newtab.html are the single source of truth).
+const UI_DIR = path.join(__dirname, '../../ui');
+const scriptNames = [...htmlContent.matchAll(/<script src="ui\/js\/([\w-]+\.js)"><\/script>/g)]
+  .map((m) => m[1]);
+const newtabJsContent = scriptNames
+  .map((name) => fs.readFileSync(path.join(UI_DIR, 'js', name), 'utf8'))
+  .join('\n');
+
+describe('shared UI layout', () => {
+  test('newtab.html loads every ui/js module', () => {
+    const onDisk = fs.readdirSync(path.join(UI_DIR, 'js')).sort();
+    expect([...scriptNames].sort()).toEqual(onDisk);
+  });
+
+  test('extension and web page share the same body markup', () => {
+    const webHtml = fs.readFileSync(
+      path.join(__dirname, '../../pictures/templates/pictures/picture_of_the_day.html'),
+      'utf8'
+    );
+    const body = (html) => html
+      .match(/<body>([\s\S]*?)<\/body>/)[1]
+      .replace(/<script[\s\S]*?<\/script>/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    expect(body(webHtml)).toBe(body(htmlContent));
+  });
+});
 
 describe('newtab.js Tests', () => {
   const BING_KEY = 'bing_picture_date';

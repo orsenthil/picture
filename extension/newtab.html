@@ -6,7 +6,7 @@
     <title>New Tab</title>
     <link rel="icon" type="image/x-icon" href="favicon.ico">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous" referrerpolicy="no-referrer" />
-    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="ui/styles.css">
     
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-DDQ4BNX83M"></script>
@@ -14,7 +14,7 @@
 </head>
 <body>
     <div class="background-container" id="backgroundContainer">
-        <img id="apodImage" alt="Astronomy Picture of the Day">
+        <img id="apodImage" alt="Picture of the Day">
     </div>
     
     <div class="overlay">
@@ -128,6 +128,13 @@
     </div>
     
     <script src="config.js"></script>
-    <script src="newtab.js"></script>
+    <script src="ui/js/dom.js"></script>
+    <script src="ui/js/storage.js"></script>
+    <script src="ui/js/api.js"></script>
+    <script src="ui/js/sources.js"></script>
+    <script src="ui/js/cache.js"></script>
+    <script src="ui/js/display.js"></script>
+    <script src="ui/js/settings.js"></script>
+    <script src="ui/js/main.js"></script>
 </body>
 </html>
