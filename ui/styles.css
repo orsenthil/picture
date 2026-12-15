@@ -202,7 +202,7 @@ body {
 }
 
 .settings-close i {
-    font-weight: 400;
+    font-weight: 900;  /* the free Font Awesome icons only exist in the solid weight */
     font-size: 14px;
 }
 
