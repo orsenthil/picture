@@ -145,6 +145,11 @@ describe('newtab.js Tests', () => {
         if (typeof DESCRIPTION_ZONE_PX !== 'undefined') global.DESCRIPTION_ZONE_PX = DESCRIPTION_ZONE_PX;
         if (typeof DESCRIPTION_HIDE_DELAY_MS !== 'undefined') global.DESCRIPTION_HIDE_DELAY_MS = DESCRIPTION_HIDE_DELAY_MS;
         if (typeof showError !== 'undefined') global.showError = showError;
+        if (typeof LOADING_MESSAGES !== 'undefined') global.LOADING_MESSAGES = LOADING_MESSAGES;
+        if (typeof LOADING_MESSAGE_INTERVAL_MS !== 'undefined') global.LOADING_MESSAGE_INTERVAL_MS = LOADING_MESSAGE_INTERVAL_MS;
+        if (typeof pickLoadingMessage !== 'undefined') global.pickLoadingMessage = pickLoadingMessage;
+        if (typeof showLoadingMessage !== 'undefined') global.showLoadingMessage = showLoadingMessage;
+        if (typeof hideLoading !== 'undefined') global.hideLoading = hideLoading;
       })();
     `;
     
@@ -527,6 +532,68 @@ describe('newtab.js Tests', () => {
       expect(normalized.display_explanation).toBe('Display text');
       expect(normalized.display_image_url).toBe('https://example.com/hd.jpg');
       expect(normalized.image_width).toBe(1920);
+    });
+  });
+
+  describe('Loading messages', () => {
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => {
+      hideLoading();            // stop the rotation timer between tests
+      jest.runOnlyPendingTimers();
+      jest.useRealTimers();
+    });
+
+    test('there are plenty of messages and none of them is a bare "Loading <source>"', () => {
+      expect(LOADING_MESSAGES.length).toBeGreaterThanOrEqual(10);
+      LOADING_MESSAGES.forEach(m => expect(m).not.toMatch(/^Loading /));
+    });
+
+    test('pickLoadingMessage never repeats the previous message', () => {
+      let previous = pickLoadingMessage();
+      for (let i = 0; i < 200; i++) {
+        const next = pickLoadingMessage();
+        expect(LOADING_MESSAGES).toContain(next);
+        expect(next).not.toBe(previous);
+        previous = next;
+      }
+    });
+
+    test('showLoadingMessage sets one of the messages', () => {
+      showLoadingMessage();
+      expect(LOADING_MESSAGES).toContain(document.getElementById('loadingText').textContent);
+    });
+
+    test('a slow load keeps changing the message', () => {
+      const text = document.getElementById('loadingText');
+      showLoadingMessage();
+      const seen = new Set([text.textContent]);
+      for (let i = 0; i < 6; i++) {
+        jest.advanceTimersByTime(LOADING_MESSAGE_INTERVAL_MS);
+        seen.add(text.textContent);
+      }
+      expect(seen.size).toBeGreaterThan(1);
+    });
+
+    test('calling showLoadingMessage again for the same wait keeps the message on screen', () => {
+      const text = document.getElementById('loadingText');
+      showLoadingMessage();
+      const first = text.textContent;
+      showLoadingMessage();
+      expect(text.textContent).toBe(first);
+    });
+
+    test('hideLoading stops the rotation, and the next wait gets a new message', () => {
+      const text = document.getElementById('loadingText');
+      showLoadingMessage();
+      hideLoading();
+      jest.advanceTimersByTime(300);
+      const shown = text.textContent;
+      jest.advanceTimersByTime(LOADING_MESSAGE_INTERVAL_MS * 3);
+      expect(text.textContent).toBe(shown);               // no longer rotating
+      expect(document.getElementById('loading').classList.contains('hidden')).toBe(true);
+
+      showLoadingMessage();                               // a later wait starts again
+      expect(LOADING_MESSAGES).toContain(text.textContent);
     });
   });
 

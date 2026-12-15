@@ -82,8 +82,7 @@ sourceSelect.addEventListener('change', async (e) => {
     localStorage.removeItem(CACHE_KEY);
     localStorage.removeItem(CACHE_DATE_KEY);
     loading.classList.remove('hidden');
-    const sourceName = newSource === 'apod' ? 'NASA picture of day' : newSource === 'wikipedia' ? 'Wikipedia picture of day' : 'Bing picture of day';
-    loadingText.textContent = `Loading ${sourceName}...`;
+    showLoadingMessage();
     init();
 });
 
@@ -98,7 +97,7 @@ if (bingPictureSelect) {
         localStorage.removeItem(CACHE_KEY);
         localStorage.removeItem(CACHE_DATE_KEY);
         loading.classList.remove('hidden');
-        loadingText.textContent = 'Loading Bing picture...';
+        showLoadingMessage();
         init();
     });
 }

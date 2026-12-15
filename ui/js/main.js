@@ -65,13 +65,7 @@ async function init() {
         const viewportHeight = window.innerHeight;
         updateDimensionsOverlay(viewportWidth, viewportHeight, null, null, null);
         
-        const sourceNames = {
-            'apod': 'NASA Picture of the Day',
-            'wikipedia': 'Wikipedia Picture of the Day',
-            'bing': 'Bing Picture of the Day'
-        };
-        const sourceName = sourceNames[source] || 'Picture';
-        loadingText.textContent = `Loading ${sourceName}...`;
+        showLoadingMessage();
         
         let pictureData = randomPicture
             ? normalizePictureData(randomPicture, source)
