@@ -12,14 +12,10 @@
     "storage"
   ],
   "host_permissions": [
-    "https://picture.learntosolveit.com/*",
-    "https://www.googletagmanager.com/*"
+    "https://picture.learntosolveit.com/*"
   ],
   "chrome_url_overrides": {
     "newtab": "newtab.html"
-  },
-  "content_security_policy": {
-    "extension_pages": "script-src 'self' https://www.googletagmanager.com; object-src 'self'"
   },
   "browser_specific_settings": {
     "gecko": {
