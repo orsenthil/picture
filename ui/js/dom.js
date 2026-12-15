@@ -23,5 +23,7 @@ const settingsClose = document.getElementById('settingsClose');
 const toggleDescription = document.getElementById('toggleDescription');
 const toggleRandom = document.getElementById('toggleRandom');
 const toggleDimensions = document.getElementById('toggleDimensions');
+const toggleAutoHide = document.getElementById('toggleAutoHide');
+const autoHideItem = document.getElementById('autoHideItem');
 const toggleHideSettings = document.getElementById('toggleHideSettings');
 const settingsHint = document.getElementById('settingsHint');

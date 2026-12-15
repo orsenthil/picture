@@ -48,6 +48,15 @@
                     </label>
                 </div>
                 
+                <!-- Only shown while Display Description is on -->
+                <div class="settings-item settings-subitem" id="autoHideItem">
+                    <label class="settings-label">
+                        <span>Auto Hide Description</span>
+                        <input type="checkbox" id="toggleAutoHide" class="settings-checkbox">
+                        <span class="settings-toggle-switch"></span>
+                    </label>
+                </div>
+                
                 <!-- Secondary: Change Source -->
                 <div class="settings-item">
                     <label class="settings-label">
@@ -155,6 +164,7 @@
     <script src="{% static 'pictures/js/display.js' %}"></script>
     <script src="{% static 'pictures/js/settings.js' %}"></script>
     <script src="{% static 'pictures/js/settings-button.js' %}"></script>
+    <script src="{% static 'pictures/js/description-autohide.js' %}"></script>
     <script src="{% static 'pictures/js/main.js' %}"></script>
 </body>
 </html>

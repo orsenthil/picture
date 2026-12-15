@@ -216,6 +216,14 @@ body {
     margin-bottom: 16px;
 }
 
+.settings-subitem {
+    margin-left: 12px;
+}
+
+.settings-item.hidden {
+    display: none;
+}
+
 .settings-item:last-child {
     margin-bottom: 0;
 }
@@ -518,6 +526,15 @@ body {
 }
 
 .info-panel.hidden {
+    transform: translateY(100%);
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* Auto Hide Description: slid out of view until the cursor reaches the bottom of the page
+   (revealed class, see ui/js/description-autohide.js). Errors stay visible (pinned) and
+   keyboard focus on a link inside it also brings it back. */
+.info-panel.auto-hide:not(.revealed):not(.pinned):not(:focus-within) {
     transform: translateY(100%);
     opacity: 0;
     pointer-events: none;
