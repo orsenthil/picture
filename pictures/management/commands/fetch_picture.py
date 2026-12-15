@@ -41,7 +41,7 @@ class Command(BaseCommand):
             '--process-text',
             action='store_true',
             default=True,
-            help='Process text with OpenAI (default: True)',
+            help='Write AI captions with OpenRouter (default: True)',
         )
         parser.add_argument(
             '--skip-text',
@@ -139,7 +139,7 @@ class Command(BaseCommand):
                 self.stdout.write(self.style.SUCCESS('Image downloaded ✓'))
             
             if process_text and (not picture.is_processed or force):
-                self.stdout.write('Processing text with OpenAI...')
+                self.stdout.write('Processing text with OpenRouter...')
                 self.process_text(picture, source)
                 self.stdout.write(self.style.SUCCESS('Processing complete!'))
             elif picture.is_processed and not force:

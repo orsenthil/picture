@@ -57,11 +57,6 @@ spec:
                 configMapKeyRef:
                   name: pictureoftheday-config
                   key: DB_PORT
-            - name: OPENAI_API_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: pictureoftheday-secrets
-                  key: OPENAI_API_KEY
             - name: OPENROUTER_API_KEY
               valueFrom:
                 secretKeyRef:
