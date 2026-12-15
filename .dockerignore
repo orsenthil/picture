@@ -42,3 +42,6 @@ assets
 staticfiles
 
 .github
+
+# Fire TV apps (Android/Vega projects with their own build output) are not part of the web image
+firetv/
