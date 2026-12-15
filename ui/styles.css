@@ -630,13 +630,21 @@ body {
 
 /* Readable from the sofa (about 10 feet) */
 .tv-mode .info-panel {
-    padding: 24px 80px 28px 80px;
+    padding: 18px 5vw 22px 5vw;
     max-height: 40vh;
 }
 
+/* The caption is never cut off: it wraps (right aligned) instead of being truncated with "...".
+   The size follows the screen width (about 1.7%: 32 px on a 1080p screen), so it stays readable
+   from the sofa without taking over the picture. */
 .tv-mode .info-content #apodDescription {
-    font-size: 30px;
-    line-height: 1.4;
+    font-size: clamp(15px, 1.7vw, 34px);
+    line-height: 1.35;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
 }
 
 .tv-mode .settings-hint {

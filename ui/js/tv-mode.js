@@ -44,6 +44,10 @@ function isSettingsPanelOpen() {
 // the focus between the settings.
 function tvKeyAction(key, panelOpen) {
     if (panelOpen) {
+        // Up/down move through the settings ourselves: a TV browser's own spatial navigation
+        // can land on a label and get stuck there
+        if (key === 'ArrowDown') return 'focusNext';
+        if (key === 'ArrowUp') return 'focusPrevious';
         return key === 'Escape' ? 'closeSettings' : null;
     }
     switch (key) {
@@ -176,12 +180,37 @@ async function runTvAction(action) {
         case 'closeSettings':
             closeTvSettings();
             break;
+        case 'focusNext':
+            moveSettingsFocus(1);
+            break;
+        case 'focusPrevious':
+            moveSettingsFocus(-1);
+            break;
         case 'togglePause':
             tvPaused = !tvPaused;
             showTvMessage(tvPaused ? 'Slideshow paused' : 'Slideshow resumed', 2500);
             scheduleTvSlideshow();
             break;
     }
+}
+
+// The controls of the open settings panel that the remote can reach, top to bottom
+function settingsFocusables() {
+    const panel = document.getElementById('settingsPanel');
+    if (!panel) return [];
+    return Array.from(panel.querySelectorAll('input.settings-checkbox, select, button, a[href]'))
+        .filter(el => !el.disabled && getComputedStyle(el).display !== 'none'
+            && !el.closest('.hidden, .tv-hide'));
+}
+
+function moveSettingsFocus(delta) {
+    const items = settingsFocusables();
+    if (items.length === 0) return;
+    const at = items.indexOf(document.activeElement);
+    const next = at === -1 ? (delta > 0 ? 0 : items.length - 1)
+                           : Math.min(items.length - 1, Math.max(0, at + delta));
+    items[next].focus();
+    if (items[next].scrollIntoView) items[next].scrollIntoView({ block: 'nearest' });
 }
 
 function handleTvKey(e) {

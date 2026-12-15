@@ -1,0 +1,3 @@
+# JDK for the Android Gradle plugin (it supports 17 to 21; newer JDKs may not work yet)
+[tools]
+java = "temurin-21"

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Picture of the Day</string>
+    <string name="error_title">Can\'t reach Picture of the Day</string>
+    <string name="error_message">Check the internet connection. We will try again in a moment.</string>
+    <string name="retry">Try again now</string>
+</resources>
