@@ -3,8 +3,8 @@
 ## Understand the Picture of the Day
 
 A browser extension and web application that displays beautiful pictures from
-NASA APOD, Wikipedia POD, and Bing POD on every new tab, with AI-enhanced
-descriptions featuring simplified explanations and interactive Wikipedia links.
+NASA APOD, Wikipedia POD, and Bing POD on every new tab, with a short AI-written
+caption that says what the picture shows and where it is.
 
 
 ### Video 
@@ -37,6 +37,19 @@ Needs Python 3 (and Node.js for the JavaScript tests). Everything goes through `
 AI captions need `OPENROUTER_API_KEY` in `.env`; without it they are skipped and the original
 descriptions are shown. No NASA API key is needed (APOD comes from NASA's public
 `science.nasa.gov` feed). The web UI lives in `ui/`; edit it there and reload the page. For the extension, re-run `./dev.sh extension` after changes.
+
+## How it is put together
+
+- `backend/`, `pictures/`: Django + DRF API and the web page. Fetchers collect the daily pictures,
+  `TextProcessor` writes the captions through OpenRouter. API at `/api/`.
+- `ui/`: the new-tab UI (HTML shells are in `extension/` and `pictures/templates/`). Shared by the
+  website and the extension.
+- `extension/`: the browser extension (Chrome, Edge, Brave, Firefox). Its usage statistics go to Google
+  Analytics from `extension/analytics.js`; the website uses the normal Google tag.
+- `k8s/`: Kubernetes manifests. A daily job fetches the pictures at 02:00 UTC, and a daily job at
+  03:00 UTC deletes pictures older than 7 days (keeping at least 3 per source).
+- `docs/PUBLISHING.md`: how to release a new extension version.
+- `CLAUDE.md`: a developer-oriented tour of the code and the gotchas.
 
 ## Docker image
 

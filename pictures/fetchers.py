@@ -197,7 +197,7 @@ class WikipediaPODFetcher(BasePictureFetcher):
                 if content:
                     explanation, title = self._parse_potd_wikitext(content)
                     return explanation, title
-        except Exception as e:
+        except Exception:
             pass
         
         try:
@@ -217,7 +217,7 @@ class WikipediaPODFetcher(BasePictureFetcher):
                 explanation, title = self._extract_description_from_html(html_content)
                 if explanation:
                     return explanation, title
-        except Exception as e:
+        except Exception:
             pass
         
         return None, None
@@ -346,7 +346,7 @@ class BingPODFetcher(BasePictureFetcher):
         
         if days_offset < 0:
             # Future date - not available
-            raise ValueError(f"Bing POD not available for future dates")
+            raise ValueError("Bing POD not available for future dates")
         if days_offset > 7:
             # Too far in the past - fetch more days
             n = min(days_offset + 1, 15)  # Bing typically has last 15 days
@@ -419,8 +419,6 @@ class BingPODFetcher(BasePictureFetcher):
         
         # Get title and description
         title = matching_image.get('title', 'Bing Picture of the Day')
-        description = matching_image.get('copyright', '')
-        
         # Get full description from copyright field (Bing puts description there)
         explanation = matching_image.get('copyright', '')
         if not explanation:

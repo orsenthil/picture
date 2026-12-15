@@ -34,6 +34,13 @@ So a normal release means two uploads: Chrome Web Store and Firefox AMO.
 - A Chrome Web Store developer account (one-time registration fee) that owns the existing listing.
 - A Firefox Add-ons developer account that owns the add-on `picture-of-the-day@learntosolveit.com`.
 - Nothing needs to be configured in GitHub for the release workflow. It uses the built-in `GITHUB_TOKEN`.
+- **Extension analytics.** `extension/config.production.js` needs `ANALYTICS_API_SECRET`: in Google
+  Analytics go to Admin -> Data streams -> your web stream -> Measurement Protocol API secrets ->
+  Create, and paste it there. The extension sends one anonymous `page_view` per new tab to the same
+  GA4 property as the website (Measurement ID `G-DDQ4BNX83M`). The secret can only send events and is
+  visible inside the packaged extension, so it is fine to commit. If it is empty the build still
+  works, but `package-extension.sh` prints a warning and the extension sends nothing. To rotate it,
+  create a new secret, replace it here, release, then delete the old one.
 
 ## Releasing a new version
 
@@ -43,6 +50,8 @@ So a normal release means two uploads: Chrome Web Store and Firefox AMO.
 - If the release depends on a backend change (new API field, etc.), **deploy the backend first**
   (`k8s/deploy.sh`). The extension talks to the production API, and users who already have it keep
   running the old extension against whatever the server returns.
+- The site also has to be deployed whenever `pictures/templates/pictures/privacy.html` changed, because
+  the store listings link to `https://picture.learntosolveit.com/privacy/`.
 
 ### 2. Bump the version
 
@@ -75,6 +84,9 @@ Open the new release, download `picture-of-the-day-0.0.8-chrome.zip`, unzip it, 
 Do the same with the Firefox zip via `about:debugging#/runtime/this-firefox` -> Load Temporary Add-on
 (select `manifest.json` inside the unzipped folder).
 
+With the Chrome build loaded, open a few new tabs and check **Realtime** in Google Analytics: a page
+view from the extension (page location `chrome-extension://...`) should show up within a minute.
+
 If you made it a draft, press **Publish release** once you are happy.
 
 ### 5. Publish to the Chrome Web Store (updates Chrome, Brave and Edge)
@@ -85,7 +97,9 @@ If you made it a draft, press **Publish release** once you are happy.
 3. If the store listing text or screenshots changed, update them under **Store listing**
    (images are in `extension/store-assets/`). The privacy policy URL is
    `https://picture.learntosolveit.com/privacy/`.
-4. If asked, re-confirm the **Privacy practices** answers.
+4. If asked, re-confirm the **Privacy practices** answers. The extension uses **no remote code**
+   (it loads no scripts from other sites; analytics are plain requests sent by our own code), and the
+   only data it sends out is the anonymous usage statistics described in the privacy policy.
 5. Click **Submit for review**. Review usually takes from a few hours to a few days. Updates
    that add permissions or host access take longer and may disable the extension for existing
    users until they accept the new permissions, so avoid changing permissions unless you need to.
@@ -120,14 +134,19 @@ extension once, upload `...-edge.zip`, and for later releases choose **Update** 
   have to fix and resubmit, bump the version again (`0.0.9`) and run the workflow again.
 - **Permissions.** Keep the manifest permissions as small as possible: adding or widening host
   permissions triggers a slower review and can prompt existing users to re-approve. The extension only
-  needs `storage`, our own API (`picture.learntosolveit.com`) and Google Tag Manager. The unused
-  `api.nasa.gov` permission was removed (APOD now comes from our own backend), so the first release
-  after that change asks users for *fewer* permissions.
+  needs `storage` and our own API (`picture.learntosolveit.com`). Google Tag Manager and the unused
+  `api.nasa.gov` permission were removed, so 0.0.8 asks users for *fewer* permissions than before.
+- **No remote scripts.** Chrome's Manifest V3 rejects a `content_security_policy` that allows scripts
+  from other sites (`'self'` only), and the Web Store bans remotely hosted code. Do not add Google
+  Tag Manager, `gtag.js` or any CDN `<script>` to the extension. Analytics go through
+  `extension/analytics.js` instead (the website keeps its normal `gtag.js`).
 - **Dev vs production manifests.** `extension/manifest.json` and `extension/config.js` point at
   localhost for development. The production files (`manifest.production.json`, `config.production.js`)
   are what get packaged. If you change permissions or the API URL, change both pairs.
 - **Local build.** `./package-extension.sh` builds the same zips into `dist/` (all browsers, or e.g.
   `./package-extension.sh chrome`). CI runs it on every PR and uploads the zips as a build artifact.
+  Chrome 137+ no longer has the `--load-extension` switch, so test a build by loading the unzipped
+  folder from `chrome://extensions`.
 
 ## Troubleshooting
 

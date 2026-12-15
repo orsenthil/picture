@@ -4,7 +4,7 @@ Django management command to clean up old pictures from the database.
 This command removes pictures older than a specified number of days,
 with options to keep a minimum number of recent pictures per source.
 """
-from django.core.management.base import BaseCommand, CommandError
+from django.core.management.base import BaseCommand
 from django.utils import timezone
 from datetime import timedelta
 from pictures.models import PictureOfTheDay, PictureSource

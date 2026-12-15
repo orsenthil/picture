@@ -2,7 +2,6 @@
 Unit tests for PictureOfTheDay model
 """
 from django.test import TestCase
-from django.core.exceptions import ValidationError
 from datetime import date
 from pictures.models import PictureOfTheDay, PictureSource
 
