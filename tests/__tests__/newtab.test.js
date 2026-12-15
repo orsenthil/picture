@@ -145,6 +145,16 @@ describe('newtab.js Tests', () => {
         if (typeof DESCRIPTION_ZONE_PX !== 'undefined') global.DESCRIPTION_ZONE_PX = DESCRIPTION_ZONE_PX;
         if (typeof DESCRIPTION_HIDE_DELAY_MS !== 'undefined') global.DESCRIPTION_HIDE_DELAY_MS = DESCRIPTION_HIDE_DELAY_MS;
         if (typeof showError !== 'undefined') global.showError = showError;
+        if (typeof isTvMode !== 'undefined') global.isTvMode = isTvMode;
+        if (typeof tvKeyAction !== 'undefined') global.tvKeyAction = tvKeyAction;
+        if (typeof shuffled !== 'undefined') global.shuffled = shuffled;
+        if (typeof isSharpEnoughForScreen !== 'undefined') global.isSharpEnoughForScreen = isSharpEnoughForScreen;
+        if (typeof tvStep !== 'undefined') global.tvStep = tvStep;
+        if (typeof startTvMode !== 'undefined') global.startTvMode = startTvMode;
+        if (typeof handleTvKey !== 'undefined') global.handleTvKey = handleTvKey;
+        if (typeof scheduleTvSlideshow !== 'undefined') global.scheduleTvSlideshow = scheduleTvSlideshow;
+        if (typeof getTvSlideshowSeconds !== 'undefined') global.getTvSlideshowSeconds = getTvSlideshowSeconds;
+        if (typeof setTvSlideshowSeconds !== 'undefined') global.setTvSlideshowSeconds = setTvSlideshowSeconds;
         if (typeof LOADING_MESSAGES !== 'undefined') global.LOADING_MESSAGES = LOADING_MESSAGES;
         if (typeof LOADING_MESSAGE_INTERVAL_MS !== 'undefined') global.LOADING_MESSAGE_INTERVAL_MS = LOADING_MESSAGE_INTERVAL_MS;
         if (typeof pickLoadingMessage !== 'undefined') global.pickLoadingMessage = pickLoadingMessage;
@@ -532,6 +542,190 @@ describe('newtab.js Tests', () => {
       expect(normalized.display_explanation).toBe('Display text');
       expect(normalized.display_image_url).toBe('https://example.com/hd.jpg');
       expect(normalized.image_width).toBe(1920);
+    });
+  });
+
+  describe('TV mode', () => {
+    const pictures = [
+      { source: 'apod',  date: '2026-12-15', title: 'One',   display_image_url: 'https://img.example/1.jpg', media_type: 'image' },
+      { source: 'bing',  date: '2026-12-14', title: 'Two',   display_image_url: 'https://img.example/2.jpg', media_type: 'image' },
+      { source: 'wikipedia', date: '2026-12-13', title: 'Three', display_image_url: 'https://img.example/3.jpg', media_type: 'image' },
+      { source: 'apod',  date: '2026-12-12', title: 'Video', display_image_url: 'https://img.example/v.jpg', media_type: 'video' },
+      { source: 'bing',  date: '2026-12-11', title: 'No image' },
+    ];
+    const title = () => document.getElementById('apodTitle').textContent;
+
+    beforeEach(() => {
+      fetch.mockImplementation((url) => Promise.resolve({
+        ok: true,
+        json: async () => (url.includes('/all_recent/') ? pictures : []),
+      }));
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+      document.documentElement.classList.remove('tv-mode');
+    });
+
+    describe('isTvMode', () => {
+      test('?tv=1 turns it on and ?tv=0 turns it off', () => {
+        expect(isTvMode('?tv=1', 'Mozilla/5.0')).toBe(true);
+        expect(isTvMode('?tv=0', 'Mozilla/5.0 (Linux; Android 9; AFTGAZL Build/PS7)')).toBe(false);
+      });
+
+      test('Fire TV devices are recognised by their user agent', () => {
+        expect(isTvMode('', 'Mozilla/5.0 (Linux; Android 9; AFTGAZL Build/PS7233) AppleWebKit/537.36 Silk/120.0')).toBe(true);
+        expect(isTvMode('', 'Mozilla/5.0 (Linux; Android 11; AFTKRT Build/RS8101)')).toBe(true);
+      });
+
+      test('ordinary browsers are not TV mode', () => {
+        expect(isTvMode('', 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120.0 Safari/537.36')).toBe(false);
+        expect(isTvMode('', 'Mozilla/5.0 (Linux; Android 13; Pixel 7) Chrome/120.0 Mobile')).toBe(false);
+      });
+    });
+
+    describe('tvKeyAction', () => {
+      test('maps the remote when the settings are closed', () => {
+        expect(tvKeyAction('ArrowRight', false)).toBe('next');
+        expect(tvKeyAction('MediaFastForward', false)).toBe('next');
+        expect(tvKeyAction('ArrowLeft', false)).toBe('previous');
+        expect(tvKeyAction('MediaRewind', false)).toBe('previous');
+        expect(tvKeyAction('ArrowUp', false)).toBe('showDescription');
+        expect(tvKeyAction('ArrowDown', false)).toBe('hideDescription');
+        expect(tvKeyAction('Enter', false)).toBe('openSettings');
+        expect(tvKeyAction('ContextMenu', false)).toBe('openSettings');
+        expect(tvKeyAction('MediaPlayPause', false)).toBe('togglePause');
+        expect(tvKeyAction('x', false)).toBeNull();
+      });
+
+      test('while the settings are open the D-pad moves the focus, only Escape is ours', () => {
+        ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Enter'].forEach(k =>
+          expect(tvKeyAction(k, true)).toBeNull());
+        expect(tvKeyAction('Escape', true)).toBe('closeSettings');
+      });
+    });
+
+    test('shuffled keeps every item and does not change the original', () => {
+      const original = [1, 2, 3, 4, 5, 6, 7, 8];
+      const result = shuffled(original);
+      expect(result.slice().sort()).toEqual(original);
+      expect(original).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    });
+
+    describe('picture sharpness on a big screen', () => {
+      // a 4K TV: 1920x1080 CSS pixels at a device pixel ratio of 2
+      const tv4k = (w, h) => isSharpEnoughForScreen({ image_width: w, image_height: h }, 1920, 1080, 2);
+
+      test('accepts the sizes the sources provide today', () => {
+        expect(tv4k(3840, 2160)).toBe(true);   // Bing UHD
+        expect(tv4k(4000, 4000)).toBe(true);   // APOD
+        expect(tv4k(5472, 3648)).toBe(true);   // Wikipedia original
+      });
+
+      test('rejects a picture that would be enlarged a lot', () => {
+        expect(tv4k(1920, 1080)).toBe(false);  // fine on a 1080p TV, soft on 4K
+        expect(tv4k(1280, 720)).toBe(false);
+        expect(isSharpEnoughForScreen({ image_width: 1920, image_height: 1080 }, 1920, 1080, 1)).toBe(true);
+        expect(isSharpEnoughForScreen({ image_width: 1280, image_height: 720 }, 1920, 1080, 1)).toBe(false);
+      });
+
+      test('accepts pictures whose size is unknown', () => {
+        expect(isSharpEnoughForScreen({}, 1920, 1080, 2)).toBe(true);
+      });
+
+      test('the slideshow skips soft pictures but never ends up empty', async () => {
+        const soft = { source: 'bing', date: '2026-01-01', title: 'Soft', display_image_url: 'https://img.example/s.jpg', media_type: 'image', image_width: 640, image_height: 360 };
+        const sharp = { source: 'apod', date: '2026-01-02', title: 'Sharp', display_image_url: 'https://img.example/h.jpg', media_type: 'image', image_width: 7680, image_height: 4320 };
+        fetch.mockImplementation((url) => Promise.resolve({ ok: true, json: async () => (url.includes('/all_recent/') ? [soft, sharp] : []) }));
+        await tvStep(1);
+        expect(title()).toBe('Sharp');
+        await tvStep(1);
+        expect(title()).toBe('Sharp');          // only one sharp picture: nothing else to move to
+
+        fetch.mockImplementation((url) => Promise.resolve({ ok: true, json: async () => (url.includes('/all_recent/') ? [soft] : []) }));
+        jest.spyOn(Date, 'now').mockReturnValue(Date.now() + 2 * 60 * 60 * 1000);   // force a reload of the list
+        await tvStep(1);
+        expect(title()).toBe('Soft');           // better a soft picture than no slideshow
+        Date.now.mockRestore();
+      });
+    });
+
+    test('slideshow interval defaults to a minute and ignores values that are not offered', () => {
+      expect(getTvSlideshowSeconds()).toBe(60);
+      setTvSlideshowSeconds(300);
+      expect(getTvSlideshowSeconds()).toBe(300);
+      localStorage.setItem('tv_slideshow_seconds', '7');
+      expect(getTvSlideshowSeconds()).toBe(60);
+      setTvSlideshowSeconds(0);
+      expect(getTvSlideshowSeconds()).toBe(0);
+    });
+
+    test('tvStep shows image pictures only, and next/previous move through the list', async () => {
+      const seen = [];
+      for (let i = 0; i < 3; i++) {
+        await tvStep(1);
+        seen.push(title());
+      }
+      expect(new Set(seen)).toEqual(new Set(['One', 'Two', 'Three']));   // the video and the picture without an image are skipped
+      expect(seen).not.toContain('Video');
+
+      const forward = title();
+      await tvStep(1);
+      await tvStep(-1);
+      expect(title()).toBe(forward);
+    });
+
+    test('the slideshow moves on by itself after the chosen time, and not while the settings are open', async () => {
+      jest.useFakeTimers();
+      setTvSlideshowSeconds(30);
+      scheduleTvSlideshow();
+
+      await jest.advanceTimersByTimeAsync(29000);
+      expect(title()).not.toMatch(/^(One|Two|Three)$/);
+      await jest.advanceTimersByTimeAsync(1500);
+      const first = title();
+      expect(first).toMatch(/^(One|Two|Three)$/);
+
+      document.getElementById('settingsPanel').classList.add('visible');
+      await jest.advanceTimersByTimeAsync(31000);
+      expect(title()).toBe(first);                                          // paused while the settings are open
+
+      document.getElementById('settingsPanel').classList.remove('visible');
+      await jest.advanceTimersByTimeAsync(31000);
+      expect(title()).not.toBe(first);
+
+      setTvSlideshowSeconds(0);                                             // "Off": the timer stops
+      scheduleTvSlideshow();
+      const last = title();
+      await jest.advanceTimersByTimeAsync(120000);
+      expect(title()).toBe(last);
+    });
+
+    test('startTvMode does nothing outside TV mode, and handleTvKey on a key ignores shortcuts', () => {
+      startTvMode();
+      expect(document.documentElement.classList.contains('tv-mode')).toBe(false);
+      const event = new KeyboardEvent('keydown', { key: 'ArrowRight', ctrlKey: true, cancelable: true });
+      handleTvKey(event);
+      expect(event.defaultPrevented).toBe(false);
+    });
+
+    test('the Back button closes the settings first, then lets the app exit', () => {
+      const panel = document.getElementById('settingsPanel');
+      expect(window.tvHandleBack()).toBe(false);
+      panel.classList.add('visible');
+      expect(window.tvHandleBack()).toBe(true);
+      expect(panel.classList.contains('visible')).toBe(false);
+      expect(window.tvHandleBack()).toBe(false);
+    });
+
+    test('OK on a focused switch in the settings toggles it', () => {
+      const panel = document.getElementById('settingsPanel');
+      panel.classList.add('visible');
+      const checkbox = document.getElementById('toggleAutoHide');
+      const before = checkbox.checked;
+      // the key listener is only registered in TV mode, so call the handler the way it would
+      handleTvKey({ key: 'Enter', target: checkbox, preventDefault() {}, altKey: false, ctrlKey: false, metaKey: false });
+      expect(checkbox.checked).toBe(!before);
     });
   });
 

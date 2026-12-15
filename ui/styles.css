@@ -389,7 +389,8 @@ body {
     font-weight: 600;
 }
 
-#sourceSelect {
+#sourceSelect,
+#slideshowInterval {
     background: rgba(0, 0, 0, 0.7);
     backdrop-filter: blur(10px);
     color: white;
@@ -408,12 +409,14 @@ body {
     padding-right: 35px;
 }
 
-#sourceSelect:hover {
+#sourceSelect:hover,
+#slideshowInterval:hover {
     background-color: rgba(0, 0, 0, 0.85);
     border-color: rgba(255, 255, 255, 0.3);
 }
 
-#sourceSelect:focus {
+#sourceSelect:focus,
+#slideshowInterval:focus {
     border-color: #4a9eff;
     box-shadow: 0 0 0 2px rgba(74, 158, 255, 0.2);
 }
@@ -607,4 +610,112 @@ body {
 
 .loading p {
     font-size: 16px;
+}
+
+/* ---- TV mode (Fire TV and other remote-controlled screens), see ui/js/tv-mode.js ---- */
+
+.tv-only {
+    display: none;
+}
+
+.tv-mode .tv-only {
+    display: block;
+}
+
+.tv-mode .tv-hide,
+.tv-mode .settings-toggle,
+.tv-mode .dimensions-overlay {
+    display: none !important;
+}
+
+/* Readable from the sofa (about 10 feet) */
+.tv-mode .info-panel {
+    padding: 24px 80px 28px 80px;
+    max-height: 40vh;
+}
+
+.tv-mode .info-content #apodDescription {
+    font-size: 30px;
+    line-height: 1.4;
+}
+
+.tv-mode .settings-hint {
+    top: 40px;
+    bottom: auto;
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    max-width: none;
+    white-space: nowrap;
+    font-size: 24px;
+    padding: 14px 28px;
+}
+
+.tv-mode .loading p {
+    font-size: 28px;
+}
+
+.tv-mode .settings-panel {
+    width: 520px;
+    top: 40px;
+    right: 40px;
+    max-height: calc(100vh - 80px);
+}
+
+.tv-mode .settings-header h3,
+.tv-mode .settings-label span:not(.settings-toggle-switch),
+.tv-mode .settings-select {
+    font-size: 24px;
+}
+
+.tv-mode .settings-select {
+    padding: 12px 16px;
+}
+
+.tv-mode .settings-close {
+    width: 56px;
+    height: 56px;
+}
+
+.tv-mode .settings-close i {
+    font-size: 26px;
+}
+
+.tv-mode .settings-toggle-switch {
+    width: 66px;
+    height: 36px;
+    border-radius: 18px;
+}
+
+.tv-mode .settings-toggle-switch::after {
+    width: 30px;
+    height: 30px;
+}
+
+.tv-mode .settings-checkbox:checked + .settings-toggle-switch::after {
+    transform: translateX(30px);
+}
+
+/* The switches are checkboxes: keep them focusable for the D-pad, but invisible */
+.tv-mode .settings-checkbox {
+    display: block;
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+}
+
+/* A clearly visible focus ring (Amazon requires the focused item to be highlighted) */
+.tv-mode .settings-checkbox:focus + .settings-toggle-switch,
+.tv-mode .settings-select:focus,
+.tv-mode .settings-close:focus {
+    outline: 4px solid #6bb3ff;
+    outline-offset: 4px;
+}
+
+.tv-mode #sourceSelect,
+.tv-mode #slideshowInterval,
+.tv-mode .bing-picture-select {
+    font-size: 24px;
+    padding: 12px 16px;
 }
