@@ -152,6 +152,7 @@ describe('newtab.js Tests', () => {
         if (typeof tvStep !== 'undefined') global.tvStep = tvStep;
         if (typeof startTvMode !== 'undefined') global.startTvMode = startTvMode;
         if (typeof handleTvKey !== 'undefined') global.handleTvKey = handleTvKey;
+        if (typeof settingsFocusables !== 'undefined') global.settingsFocusables = settingsFocusables;
         if (typeof scheduleTvSlideshow !== 'undefined') global.scheduleTvSlideshow = scheduleTvSlideshow;
         if (typeof getTvSlideshowSeconds !== 'undefined') global.getTvSlideshowSeconds = getTvSlideshowSeconds;
         if (typeof setTvSlideshowSeconds !== 'undefined') global.setTvSlideshowSeconds = setTvSlideshowSeconds;
@@ -599,9 +600,12 @@ describe('newtab.js Tests', () => {
       });
 
       test('while the settings are open the D-pad moves the focus, only Escape is ours', () => {
-        ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Enter'].forEach(k =>
+        ['ArrowLeft', 'ArrowRight', 'Enter'].forEach(k =>
           expect(tvKeyAction(k, true)).toBeNull());
         expect(tvKeyAction('Escape', true)).toBe('closeSettings');
+        // up/down are ours too: the TV browser's own navigation can get stuck on a label
+        expect(tvKeyAction('ArrowDown', true)).toBe('focusNext');
+        expect(tvKeyAction('ArrowUp', true)).toBe('focusPrevious');
       });
     });
 
@@ -716,6 +720,34 @@ describe('newtab.js Tests', () => {
       expect(window.tvHandleBack()).toBe(true);
       expect(panel.classList.contains('visible')).toBe(false);
       expect(window.tvHandleBack()).toBe(false);
+    });
+
+    test('up/down in the settings walk the controls top to bottom and stop at the ends', async () => {
+      const panel = document.getElementById('settingsPanel');
+      panel.classList.add('visible');
+      const press = async key => {
+        handleTvKey({ key, target: document.activeElement, preventDefault() {}, altKey: false, ctrlKey: false, metaKey: false });
+        await Promise.resolve();
+      };
+      const reachable = settingsFocusables();
+      // the picture source pickers and the mouse-only options are not offered on a TV
+      reachable.forEach(el => expect(el.closest('.hidden, .tv-hide')).toBeNull());
+      expect(reachable).not.toContain(document.getElementById('sourceSelect'));
+      expect(reachable).toContain(document.getElementById('slideshowInterval'));
+
+      reachable[0].focus();
+      for (let i = 1; i < reachable.length; i++) {
+        await press('ArrowDown');
+        expect(document.activeElement).toBe(reachable[i]);
+      }
+      await press('ArrowDown');                       // at the bottom: stays
+      expect(document.activeElement).toBe(reachable[reachable.length - 1]);
+      for (let i = reachable.length - 2; i >= 0; i--) {
+        await press('ArrowUp');
+        expect(document.activeElement).toBe(reachable[i]);
+      }
+      await press('ArrowUp');                         // at the top: stays
+      expect(document.activeElement).toBe(reachable[0]);
     });
 
     test('OK on a focused switch in the settings toggles it', () => {
