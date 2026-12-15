@@ -1,0 +1,53 @@
+name: Build Fire TV app
+
+# Run by hand: Actions -> "Build Fire TV app" -> Run workflow (on main).
+# Builds the signed Fire OS APK and keeps it as a workflow artifact, ready to upload to the Amazon
+# Appstore. (The Vega package needs the Vega SDK; build it locally, see docs/PUBLISHING.md.)
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    env:
+      FIRETV_KEYSTORE_PASSWORD: ${{ secrets.FIRETV_KEYSTORE_PASSWORD }}
+      FIRETV_KEY_ALIAS: ${{ secrets.FIRETV_KEY_ALIAS }}
+      FIRETV_KEY_PASSWORD: ${{ secrets.FIRETV_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check the signing secrets are set
+        env:
+          KEYSTORE_B64: ${{ secrets.FIRETV_KEYSTORE_BASE64 }}
+        run: |
+          for v in KEYSTORE_B64 FIRETV_KEYSTORE_PASSWORD FIRETV_KEY_ALIAS FIRETV_KEY_PASSWORD; do
+            [ -n "${!v}" ] || { echo "::error::Secret for $v is not set (see docs/PUBLISHING.md, Fire TV)"; exit 1; }
+          done
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/firetv.jks"
+          echo "FIRETV_KEYSTORE_FILE=$RUNNER_TEMP/firetv.jks" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Build the signed release APK
+        working-directory: firetv/android
+        run: ./gradlew --no-daemon assembleRelease
+
+      - name: Check the APK is signed
+        run: |
+          apk=$(ls firetv/android/app/build/outputs/apk/release/*.apk)
+          "$ANDROID_HOME"/build-tools/*/apksigner verify --print-certs "$apk" | head -3
+          mkdir -p out && cp "$apk" out/picture-of-the-day-firetv.apk
+          sha256sum out/*.apk | tee out/SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: picture-of-the-day-firetv-apk
+          path: out/
+          retention-days: 30

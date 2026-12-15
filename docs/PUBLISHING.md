@@ -162,3 +162,57 @@ extension once, upload `...-edge.zip`, and for later releases choose **Update** 
 | Chrome Web Store rejects the upload or the review | Read the message in the dashboard. Common causes: a version that was not increased, a permission that is requested but not used ("Use of permissions": remove it from **both** manifests), or a permission that needs a justification in **Privacy practices**. A version the store rejected but never published can be submitted again; otherwise bump it. Either way delete the old GitHub release first (`gh release delete vX.Y.Z --cleanup-tag`) or the workflow stops with "already exists". |
 | Firefox validation error about the manifest | Use the `...-firefox.zip` (not the Chrome one). The `browser_specific_settings` block is only in the Firefox package. |
 | New tab is blank after installing a build | Open the extension's page console. It usually means the API at `https://picture.learntosolveit.com/api` is not reachable or has no pictures for today. |
+
+# Publishing the Fire TV apps (Amazon Appstore)
+
+Two apps in `firetv/` (see `firetv/README.md`): **Fire OS** (Android APK) and **Vega OS**. Both just
+show `https://picture.learntosolveit.com/?tv=1`, so changes to the picture UI reach users without a
+new Appstore version. Only changes to the apps themselves need a new submission.
+
+## One-time setup
+
+1. **Amazon developer account** at <https://developer.amazon.com> (free). Fill in the company/individual
+   details and, because the app is free, no payment profile is needed.
+2. **Signing key for the Android APK** (keep it forever: you need the same key for updates; back it up
+   outside the repo, never commit it):
+   ```bash
+   keytool -genkeypair -v -keystore firetv-release.jks -alias pictureoftheday \
+     -keyalg RSA -keysize 2048 -validity 10000
+   ```
+   For local builds, put `storeFile`, `storePassword`, `keyAlias`, `keyPassword` in
+   `firetv/android/keystore.properties` (git-ignored).
+3. **GitHub secrets** for the *Build Fire TV app* workflow (Settings -> Secrets and variables -> Actions):
+   `FIRETV_KEYSTORE_BASE64` (`base64 -w0 firetv-release.jks`), `FIRETV_KEYSTORE_PASSWORD`,
+   `FIRETV_KEY_ALIAS`, `FIRETV_KEY_PASSWORD`.
+4. **Privacy policy URL**: `https://picture.learntosolveit.com/privacy/` (covers the Fire TV apps; deploy the
+   site first so the page is live).
+
+## Releasing
+
+1. Bump `versionCode` (must increase every submission) and `versionName` in
+   `firetv/android/app/build.gradle.kts`; for Vega bump `version` and `build-number` in
+   `firetv/vega/manifest.toml`.
+2. **Fire OS:** run Actions -> *Build Fire TV app*, download the `picture-of-the-day-firetv-apk` artifact.
+   (Locally: `cd firetv/android && ./gradlew assembleRelease`, output in `app/build/outputs/apk/release/`.)
+3. **Vega:** `cd firetv/vega && npm ci && npm run build:release` (needs the Vega SDK). Upload the
+   `.vpkg` for each architecture from `build/private/kepler/@amazon-devices/pictureoftheday/0.1/vega/<arch>/Release/`.
+4. In the Developer Console -> Apps -> *Add new app*, once per platform, then upload the file under
+   *Upload your app file(s)*. The Fire OS app targets Fire TV only (leave phones/tablets unticked).
+5. **Listing images** are in `firetv/store-assets/final/` (icon 1280x720, background 1920x1080,
+   `screenshot-*.png`). The same set serves both apps.
+6. **Content rating questionnaire:** no violence, no user-generated content, no ads, no purchases, no
+   location. The apps show public photos and captions. Expect an "everyone" rating.
+7. **Data safety / privacy answers:** no personal data collected by the app; anonymous usage statistics
+   (Google Analytics) come from the website page it shows, as described in the privacy policy.
+8. Submit for review (usually a few days). Test on a real device first: the Cube for Fire OS; the Vega
+   app only runs on a physical Vega Fire TV Stick, not the virtual device.
+
+## Listing text (suggested)
+
+- **Title:** Picture of the Day
+- **Short description:** A new beautiful picture on your TV every day.
+- **Long description:** Turn your TV into a gallery. Picture of the Day plays a slideshow of the latest
+  pictures from NASA Astronomy Picture of the Day, Wikipedia Picture of the Day and Bing, in full screen,
+  each with a short caption. Use the remote: left and right for previous and next, up and down to show or
+  hide the description, OK for settings, play/pause to pause. Free, no ads, no account needed.
+- **Keywords:** picture of the day, wallpaper, slideshow, photos, NASA, APOD, Wikipedia, Bing, screensaver
