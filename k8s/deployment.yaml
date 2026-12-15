@@ -67,6 +67,11 @@ spec:
             configMapKeyRef:
               name: pictureoftheday-config
               key: ALLOWED_HOSTS
+        - name: CSRF_TRUSTED_ORIGINS
+          valueFrom:
+            configMapKeyRef:
+              name: pictureoftheday-config
+              key: CSRF_TRUSTED_ORIGINS
         - name: OPENROUTER_API_KEY
           valueFrom:
             secretKeyRef:
