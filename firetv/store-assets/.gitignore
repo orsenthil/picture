@@ -1,0 +1,4 @@
+# Raw inputs (Higgsfield downloads, reference pictures) and checking previews stay local;
+# only the finished files in final/ are kept in the repository.
+source/
+preview/
