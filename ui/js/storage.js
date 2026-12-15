@@ -6,6 +6,7 @@ const SOURCE_KEY = 'picture_source';  // Store selected source
 const DIMENSIONS_VISIBLE_KEY = 'dimensions_overlay_visible';  // Store dimensions overlay visibility
 const INFO_PANEL_VISIBLE_KEY = 'info_panel_visible';  // Store info panel visibility
 const RANDOM_ON_NEW_TAB_KEY = 'random_on_new_tab';  // Store random on new tab preference
+const SETTINGS_BUTTON_HIDDEN_KEY = 'settings_button_hidden';  // Store whether the settings button is hidden
 
 const SOURCES_CACHE_KEY = 'available_sources_cache';
 const SOURCES_CACHE_DATE_KEY = 'available_sources_cache_date';
@@ -16,6 +17,10 @@ const BING_PICTURE_KEY = 'bing_picture_date';  // Store selected Bing picture da
 function getDimensionsOverlayVisible() {
     const stored = localStorage.getItem(DIMENSIONS_VISIBLE_KEY);
     return stored === null ? false : stored === 'true'; // Default to hidden
+}
+
+function getSettingsButtonHidden() {
+    return localStorage.getItem(SETTINGS_BUTTON_HIDDEN_KEY) === 'true';  // Default: visible
 }
 
 function getRandomOnNewTab() {

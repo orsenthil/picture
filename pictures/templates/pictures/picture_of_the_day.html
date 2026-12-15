@@ -81,6 +81,15 @@
                     </label>
                 </div>
                 
+                <!-- Hide the settings button (bring it back from the top-right corner) -->
+                <div class="settings-item">
+                    <label class="settings-label">
+                        <span>Hide Settings Button</span>
+                        <input type="checkbox" id="toggleHideSettings" class="settings-checkbox">
+                        <span class="settings-toggle-switch"></span>
+                    </label>
+                </div>
+                
                 <!-- Extension Store Links -->
                 <div class="settings-divider"></div>
                 <div class="settings-item">
@@ -97,6 +106,9 @@
                 </div>
             </div>
         </div>
+        
+        <!-- Shown briefly after the settings button is hidden -->
+        <div class="settings-hint" id="settingsHint" role="status" aria-live="polite"></div>
         
         <!-- Dimensions Overlay (hidden by default, shown if enabled in settings) -->
         <div class="dimensions-overlay hidden" id="dimensionsOverlay">
@@ -142,6 +154,7 @@
     <script src="{% static 'pictures/js/cache.js' %}"></script>
     <script src="{% static 'pictures/js/display.js' %}"></script>
     <script src="{% static 'pictures/js/settings.js' %}"></script>
+    <script src="{% static 'pictures/js/settings-button.js' %}"></script>
     <script src="{% static 'pictures/js/main.js' %}"></script>
 </body>
 </html>
