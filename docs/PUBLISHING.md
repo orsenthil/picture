@@ -134,8 +134,11 @@ extension once, upload `...-edge.zip`, and for later releases choose **Update** 
   have to fix and resubmit, bump the version again (`0.0.9`) and run the workflow again.
 - **Permissions.** Keep the manifest permissions as small as possible: adding or widening host
   permissions triggers a slower review and can prompt existing users to re-approve. The extension only
-  needs `storage` and our own API (`picture.learntosolveit.com`). Google Tag Manager and the unused
-  `api.nasa.gov` permission were removed, so 0.0.8 asks users for *fewer* permissions than before.
+  needs **no** `permissions` entry, only host access to our own API (`picture.learntosolveit.com`).
+  Settings and the picture cache live in `localStorage`, which needs no permission. Do not add
+  `storage` unless the code actually calls `chrome.storage`: the Chrome Web Store's automated review
+  rejected 0.0.8 for requesting `storage` without using it (violation "Purple Potassium"). Google Tag
+  Manager and `api.nasa.gov` were removed earlier, so each release now asks for fewer permissions.
 - **No remote scripts.** Chrome's Manifest V3 rejects a `content_security_policy` that allows scripts
   from other sites (`'self'` only), and the Web Store bans remotely hosted code. Do not add Google
   Tag Manager, `gtag.js` or any CDN `<script>` to the extension. Analytics go through
@@ -156,6 +159,6 @@ extension once, upload `...-edge.zip`, and for later releases choose **Update** 
 | Workflow says `Release vY already exists` | Pick a new version, or delete the release **and** its tag on GitHub if it was a mistake: `gh release delete vY --cleanup-tag`. |
 | Workflow shows as skipped | It only runs on `main`. Choose the `main` branch when you press Run workflow. |
 | Store says the version must be higher | Bump again (step 2) and release again. |
-| Chrome Web Store rejects the upload | Read the message in the dashboard. Common causes: a version that was not increased, or a manifest permission that needs a justification in **Privacy practices**. |
+| Chrome Web Store rejects the upload or the review | Read the message in the dashboard. Common causes: a version that was not increased, a permission that is requested but not used ("Use of permissions": remove it from **both** manifests), or a permission that needs a justification in **Privacy practices**. A version the store rejected but never published can be submitted again; otherwise bump it. Either way delete the old GitHub release first (`gh release delete vX.Y.Z --cleanup-tag`) or the workflow stops with "already exists". |
 | Firefox validation error about the manifest | Use the `...-firefox.zip` (not the Chrome one). The `browser_specific_settings` block is only in the Firefox package. |
 | New tab is blank after installing a build | Open the extension's page console. It usually means the API at `https://picture.learntosolveit.com/api` is not reachable or has no pictures for today. |
