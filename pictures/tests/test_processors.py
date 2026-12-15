@@ -34,10 +34,13 @@ class TextProcessorTest(SimpleTestCase):
                          'Poinsettia plant in bloom')
 
     def test_token_limit_leaves_room_for_reasoning(self, _sleep):
-        """The free model spends ~400-500 tokens reasoning; a small max_tokens gives no caption."""
+        """The free model reasons before answering (800-900 tokens for a long APOD text);
+        a small max_tokens gives no caption. Reasoning effort is also kept low."""
         self.create.return_value = make_response('A caption')
         self.processor.process_picture_description('Anything')
-        self.assertGreaterEqual(self.create.call_args.kwargs['max_tokens'], 500)
+        kwargs = self.create.call_args.kwargs
+        self.assertGreaterEqual(kwargs['max_tokens'], 2000)
+        self.assertEqual(kwargs['extra_body'], {'reasoning': {'effort': 'low'}})
 
     def test_retries_after_empty_reply(self, _sleep):
         self.create.side_effect = [make_response(None, 'length'), make_response('A caption')]

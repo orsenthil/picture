@@ -128,10 +128,12 @@ class ImageProcessor:
 class TextProcessor:
     """Handles text processing with OpenRouter"""
 
-    # The free auto-routed model reasons before answering, and that hidden reasoning
-    # counts against max_tokens (~400-500 tokens in practice). With a small limit it
-    # stops mid-reasoning and returns no content, so leave plenty of room.
-    MAX_TOKENS = 1000
+    # The free auto-routed model reasons before answering, and that hidden reasoning counts
+    # against max_tokens. It scales with the description: ~500 tokens for a short one, 800-900
+    # for a long APOD explanation (with default effort), so a small limit stops it mid-reasoning
+    # with no content (finish_reason=length). Ask for low reasoning effort and leave a lot of room.
+    MAX_TOKENS = 4000
+    REASONING = {"reasoning": {"effort": "low"}}
 
     # Captions name a place as well as the subject, so they need a little more room than a
     # bare 10-word phrase. The prompt asks for PROMPT_WORDS; MAX_WORDS is the hard cut-off for
@@ -210,7 +212,8 @@ Return ONLY the phrase:"""
                         {"role": "user", "content": prompt}
                     ],
                     temperature=0.7,
-                    max_tokens=self.MAX_TOKENS
+                    max_tokens=self.MAX_TOKENS,
+                    extra_body=self.REASONING
                 )
                 choice = response.choices[0]
                 content = choice.message.content
