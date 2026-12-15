@@ -1,145 +1,76 @@
 #!/bin/bash
+# Build store-ready extension packages into dist/.
+#
+#   ./package-extension.sh              all browsers
+#   ./package-extension.sh chrome       one or more of: chrome edge brave firefox
+#
+# Output: dist/picture-of-the-day-<version>-<browser>.zip
+# Chrome, Edge and Brave use the same Chromium package (without the Firefox-only
+# manifest keys); Firefox keeps browser_specific_settings. Every package uses the
+# production manifest and config (extension/*.production.*), never the localhost ones.
+set -euo pipefail
 
-# Script to package the browser extension for publishing
-# Creates a zip file ready for upload to browser extension stores
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+EXT="$ROOT/extension"
+DIST="$ROOT/dist"
 
-set -e
+# What goes into the package (everything else in extension/, e.g. store-assets, stays out)
+FILES=(newtab.html gtag-init.js favicon.ico icons ui)
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-EXTENSION_DIR="$SCRIPT_DIR/extension"
-OUTPUT_FILE="$SCRIPT_DIR/picture-of-the-day-extension.zip"
-TEMP_DIR=$(mktemp -d)
+targets=("$@")
+if [ ${#targets[@]} -eq 0 ] || [ "${targets[0]}" = all ]; then
+    targets=(chrome edge brave firefox)
+fi
+for t in "${targets[@]}"; do
+    case "$t" in chrome|edge|brave|firefox) ;; *) echo "Unknown browser: $t (use chrome, edge, brave, firefox)" >&2; exit 1 ;; esac
+done
 
-echo "Packaging browser extension..."
+json_get() { python3 -c "import json,sys; print(json.load(open(sys.argv[1]))[sys.argv[2]])" "$1" "$2"; }
 
-# Refresh extension/ui from the shared ui/ directory
-"$SCRIPT_DIR/sync-ui.sh"
-
-# Check if extension directory exists
-if [ ! -d "$EXTENSION_DIR" ]; then
-    echo "Error: extension directory not found!"
+VERSION="$(json_get "$EXT/manifest.production.json" version)"
+DEV_VERSION="$(json_get "$EXT/manifest.json" version)"
+if [ "$VERSION" != "$DEV_VERSION" ]; then
+    echo "Version mismatch: manifest.json is $DEV_VERSION but manifest.production.json is $VERSION." >&2
+    echo "Run ./bump-extension-version.sh <version> to update both." >&2
     exit 1
 fi
 
-# Create temporary directory for packaging
-echo "Creating package..."
+# extension/ui is generated from the shared ui/ directory
+"$ROOT/sync-ui.sh" >/dev/null
+mkdir -p "$DIST"
 
-# Copy extension files to temp directory, excluding unwanted files
-if command -v rsync &> /dev/null; then
-rsync -a --exclude='.DS_Store' \
-         --exclude='.git*' \
-         --exclude='*.swp' \
-         --exclude='*.swo' \
-         --exclude='*~' \
-         --exclude='README*.md' \
-         --exclude='*.production.json' \
-         --exclude='*.production.js' \
-         --exclude='__tests__' \
-         --exclude='node_modules' \
-         --exclude='jest.setup.js' \
-         --exclude='package.json' \
-         --exclude='package-lock.json' \
-         --exclude='prepare-dev.sh' \
-         --exclude='restore-dev.sh' \
-         --exclude='.test-backup' \
-         --exclude='store-assets' \
-         "$EXTENSION_DIR/" "$TEMP_DIR/"
-else
-    # Fallback: use cp and then clean up
-    cp -r "$EXTENSION_DIR"/* "$TEMP_DIR/" 2>/dev/null || true
-fi
+for target in "${targets[@]}"; do
+    stage="$(mktemp -d)"
+    for f in "${FILES[@]}"; do cp -r "$EXT/$f" "$stage/"; done
+    cp "$EXT/manifest.production.json" "$stage/manifest.json"
+    cp "$EXT/config.production.js" "$stage/config.js"
 
-# Clean up excluded files and directories (works for both rsync and cp)
-find "$TEMP_DIR" -name ".DS_Store" -delete 2>/dev/null || true
-find "$TEMP_DIR" -name ".git*" -delete 2>/dev/null || true
-find "$TEMP_DIR" -name "*.swp" -delete 2>/dev/null || true
-find "$TEMP_DIR" -name "*.swo" -delete 2>/dev/null || true
-find "$TEMP_DIR" -name "*~" -delete 2>/dev/null || true
-find "$TEMP_DIR" -name "README*.md" -delete 2>/dev/null || true
-find "$TEMP_DIR" -name "*.production.json" -delete 2>/dev/null || true
-find "$TEMP_DIR" -name "*.production.js" -delete 2>/dev/null || true
-find "$TEMP_DIR" -type d -name "__tests__" -exec rm -rf {} + 2>/dev/null || true
-find "$TEMP_DIR" -type d -name "node_modules" -exec rm -rf {} + 2>/dev/null || true
-find "$TEMP_DIR" -name "jest.setup.js" -delete 2>/dev/null || true
-find "$TEMP_DIR" -name "package.json" -delete 2>/dev/null || true
-find "$TEMP_DIR" -name "package-lock.json" -delete 2>/dev/null || true
-find "$TEMP_DIR" -name "prepare-dev.sh" -delete 2>/dev/null || true
-find "$TEMP_DIR" -name "restore-dev.sh" -delete 2>/dev/null || true
-find "$TEMP_DIR" -type d -name ".test-backup" -exec rm -rf {} + 2>/dev/null || true
-find "$TEMP_DIR" -type d -name "store-assets" -exec rm -rf {} + 2>/dev/null || true
-
-# Replace manifest.json with production version for packaging
-if [ -f "$EXTENSION_DIR/manifest.production.json" ]; then
-    echo "Using production manifest (without localhost)..."
-    cp "$EXTENSION_DIR/manifest.production.json" "$TEMP_DIR/manifest.json"
-    # Remove the production.json file from temp dir (it's no longer needed)
-    find "$TEMP_DIR" -name "*.production.json" -delete 2>/dev/null || true
-find "$TEMP_DIR" -name "*.production.js" -delete 2>/dev/null || true
-else
-    echo "Warning: manifest.production.json not found, using manifest.json (may include localhost)"
-    # Still remove any production.json files from temp dir
-    find "$TEMP_DIR" -name "*.production.json" -delete 2>/dev/null || true
-find "$TEMP_DIR" -name "*.production.js" -delete 2>/dev/null || true
-fi
-
-# Replace config.js with production version for packaging
-if [ -f "$EXTENSION_DIR/config.production.js" ]; then
-    echo "Using production config..."
-    cp "$EXTENSION_DIR/config.production.js" "$TEMP_DIR/config.js"
-    # Remove the production.js file from temp dir (it's no longer needed)
-    find "$TEMP_DIR" -name "*.production.js" -delete 2>/dev/null || true
-else
-    echo "Warning: config.production.js not found, using config.js (may include localhost)"
-    # Still remove any production.js files from temp dir
-    find "$TEMP_DIR" -name "*.production.js" -delete 2>/dev/null || true
-fi
-
-# Check for required files
-REQUIRED_FILES=("manifest.json" "config.js" "newtab.html" "ui/styles.css" "ui/js/main.js")
-for file in "${REQUIRED_FILES[@]}"; do
-    if [ ! -f "$TEMP_DIR/$file" ]; then
-        echo "Warning: Required file $file not found!"
+    if [ "$target" != firefox ]; then
+        # Chromium browsers do not use (and the stores warn about) the Firefox-only settings
+        python3 - "$stage/manifest.json" <<'PY'
+import json, sys
+path = sys.argv[1]
+manifest = json.load(open(path))
+manifest.pop('browser_specific_settings', None)
+json.dump(manifest, open(path, 'w'), indent=2)
+PY
     fi
+
+    out="$DIST/picture-of-the-day-$VERSION-$target.zip"
+    rm -f "$out"
+    (cd "$stage" && zip -qr -X "$out" .)
+    rm -rf "$stage"
+
+    # Sanity checks on what was actually packaged
+    listing="$(unzip -Z1 "$out")"
+    for required in manifest.json config.js newtab.html ui/styles.css ui/js/main.js icons/icon-128.png; do
+        grep -qx "$required" <<<"$listing" || { echo "$out is missing $required" >&2; exit 1; }
+    done
+    if unzip -p "$out" config.js | grep -q localhost; then
+        echo "$out contains a localhost config" >&2; exit 1
+    fi
+    if unzip -p "$out" manifest.json | grep -q localhost; then
+        echo "$out manifest allows localhost" >&2; exit 1
+    fi
+    echo "Built $out ($(du -h "$out" | cut -f1))"
 done
-
-# Final cleanup - ensure test files are removed before zipping
-# Use explicit paths to ensure files are removed
-[ -d "$TEMP_DIR/__tests__" ] && rm -rf "$TEMP_DIR/__tests__"
-[ -d "$TEMP_DIR/node_modules" ] && rm -rf "$TEMP_DIR/node_modules"
-[ -f "$TEMP_DIR/jest.setup.js" ] && rm -f "$TEMP_DIR/jest.setup.js"
-[ -f "$TEMP_DIR/package.json" ] && rm -f "$TEMP_DIR/package.json"
-[ -f "$TEMP_DIR/package-lock.json" ] && rm -f "$TEMP_DIR/package-lock.json"
-[ -f "$TEMP_DIR/prepare-dev.sh" ] && rm -f "$TEMP_DIR/prepare-dev.sh"
-[ -f "$TEMP_DIR/restore-dev.sh" ] && rm -f "$TEMP_DIR/restore-dev.sh"
-[ -d "$TEMP_DIR/.test-backup" ] && rm -rf "$TEMP_DIR/.test-backup"
-[ -d "$TEMP_DIR/store-assets" ] && rm -rf "$TEMP_DIR/store-assets"
-
-# Check for icons (now in icons/ subdirectory)
-if [ ! -f "$TEMP_DIR/favicon.ico" ] && [ ! -d "$TEMP_DIR/icons" ]; then
-    echo "Warning: No icon files found. Consider adding icons/icon-16.png, icons/icon-48.png, and icons/icon-128.png"
-fi
-
-# Verify test files are excluded
-if [ -d "$TEMP_DIR/__tests__" ] || [ -d "$TEMP_DIR/node_modules" ]; then
-    echo "Warning: Test files or node_modules found in package. These should be excluded."
-fi
-
-# Create zip file
-cd "$TEMP_DIR"
-zip -r "$OUTPUT_FILE" . -q
-
-# Clean up
-rm -rf "$TEMP_DIR"
-
-# Get file size
-FILE_SIZE=$(du -h "$OUTPUT_FILE" | cut -f1)
-
-echo "Extension packaged successfully!"
-echo "Output: $OUTPUT_FILE"
-echo "Size: $FILE_SIZE"
-echo ""
-echo "Files included:"
-unzip -l "$OUTPUT_FILE" | tail -n +4 | head -n -2 | awk '{print "   " $4}'
-echo ""
-echo "Ready to upload to browser extension stores!"
-
