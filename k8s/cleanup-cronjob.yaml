@@ -55,6 +55,12 @@ spec:
                 configMapKeyRef:
                   name: pictureoftheday-config
                   key: DB_PORT
+            - name: SENTRY_DSN
+              valueFrom:
+                secretKeyRef:
+                  name: pictureoftheday-secrets
+                  key: SENTRY_DSN
+                  optional: true   # Sentry stays off until the key is in the secret
             - name: ALLOWED_HOSTS
               valueFrom:
                 configMapKeyRef:
