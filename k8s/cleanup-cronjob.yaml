@@ -4,7 +4,7 @@ metadata:
   name: cleanup-old-pictures
   namespace: pictureoftheday
 spec:
-  schedule: "0 3 * * *"  # Run at 3 AM UTC every day, after the 2 AM fetch
+  schedule: "0 3 * * *"  # Run at 3 AM UTC every day (before the 6 AM fetch; order does not matter, min 3 per source are kept)
   successfulJobsHistoryLimit: 3
   failedJobsHistoryLimit: 3
   jobTemplate:

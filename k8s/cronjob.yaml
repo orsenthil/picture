@@ -4,7 +4,7 @@ metadata:
   name: fetch-pictures-daily
   namespace: pictureoftheday
 spec:
-  schedule: "0 2 * * *"  # Run at 2 AM UTC daily
+  schedule: "0 6 * * *"  # 06:00 UTC daily: after NASA publishes the UTC day's APOD (04:00-05:00 UTC)
   successfulJobsHistoryLimit: 3
   failedJobsHistoryLimit: 3
   jobTemplate:
@@ -18,9 +18,12 @@ spec:
             - sh
             - -c
             - |
-              python manage.py fetch_picture --source apod
-              python manage.py fetch_picture --source wikipedia
-              python manage.py fetch_picture --source bing --fetch-all
+              # Run every source even if one fails, then fail the Job if any did
+              rc=0
+              python manage.py fetch_picture --source apod || rc=1
+              python manage.py fetch_picture --source wikipedia || rc=1
+              python manage.py fetch_picture --source bing --fetch-all || rc=1
+              exit $rc
             env:
             - name: SECRET_KEY
               valueFrom:
