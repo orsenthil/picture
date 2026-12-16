@@ -7,3 +7,4 @@ requests==2.34.2
 Pillow>=10.0
 gunicorn>=21.2
 whitenoise>=6.6
+sentry-sdk>=3.1.0

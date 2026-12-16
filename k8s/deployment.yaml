@@ -77,6 +77,12 @@ spec:
             secretKeyRef:
               name: pictureoftheday-secrets
               key: OPENROUTER_API_KEY
+        - name: SENTRY_DSN
+          valueFrom:
+            secretKeyRef:
+              name: pictureoftheday-secrets
+              key: SENTRY_DSN
+              optional: true   # Sentry stays off until the key is in the secret
         livenessProbe:
           httpGet:
             path: /

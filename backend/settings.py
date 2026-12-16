@@ -109,3 +109,17 @@ REST_FRAMEWORK = {
 }
 
 OPENROUTER_API_KEY = config('OPENROUTER_API_KEY', default='')
+
+# Sentry error monitoring (backend only). Off unless SENTRY_DSN is set.
+SENTRY_DSN = config('SENTRY_DSN', default='')
+if SENTRY_DSN:
+    import sentry_sdk
+
+    sentry_sdk.init(
+        dsn=SENTRY_DSN,
+        environment='development' if DEBUG else 'production',
+        # Visitors are anonymous (see the privacy policy): send no user data such as IP addresses.
+        data_collection={'user_info': False},
+        # Trace every request while developing, a tenth in production.
+        traces_sample_rate=config('SENTRY_TRACES_SAMPLE_RATE', default=1.0 if DEBUG else 0.1, cast=float),
+    )
