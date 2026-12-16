@@ -2,7 +2,7 @@
 Tests for the fetch_picture management command
 """
 from django.test import TestCase
-from django.core.management import call_command
+from django.core.management import call_command, CommandError
 from datetime import date
 from io import StringIO
 from unittest.mock import patch, MagicMock
@@ -181,15 +181,14 @@ class FetchPictureCommandTest(TestCase):
         
         # Run command with invalid date
         out = StringIO()
-        call_command('fetch_picture', source='apod', date='invalid-date', stdout=out, stderr=out)
+        with self.assertRaises(CommandError) as ctx:
+            call_command('fetch_picture', source='apod', date='invalid-date', stdout=out, stderr=out)
+        self.assertIn('Invalid date format', str(ctx.exception))
         
         # Should not create any picture
         count = PictureOfTheDay.objects.count()
         self.assertEqual(count, 0)
         
-        # Output should contain error message
-        output = out.getvalue()
-        self.assertIn('Invalid date format', output)
     
     @patch('pictures.management.commands.fetch_picture.get_fetcher')
     @patch('pictures.management.commands.fetch_picture.ImageProcessor')
@@ -249,3 +248,35 @@ class FetchPictureCommandTest(TestCase):
             picture = PictureOfTheDay.objects.get(source=source, date=today)
             self.assertEqual(picture.title, f'{source} Picture')
 
+
+
+class FetchPictureFailureExitTests(TestCase):
+    """A failed fetch must raise so the process exits non-zero"""
+
+    @patch('pictures.management.commands.fetch_picture.get_fetcher')
+    def test_fetch_error_is_raised(self, mock_get_fetcher):
+        mock_get_fetcher.return_value.fetch.side_effect = ValueError('404 from upstream')
+        with self.assertRaises(ValueError):
+            call_command('fetch_picture', source='apod', skip_text=True, stdout=StringIO())
+        self.assertEqual(PictureOfTheDay.objects.count(), 0)
+
+    @patch('pictures.management.commands.fetch_picture.get_fetcher')
+    def test_fetch_all_partial_failure_is_raised(self, mock_get_fetcher):
+        good = {'date': '2024-01-15', 'title': 'Good', 'explanation': 'e',
+                'image_url': 'https://example.com/a.jpg', 'media_type': 'image'}
+        bad = {'date': '2024-01-14', 'title': 'Bad'}  # missing fields -> save fails
+        mock_get_fetcher.return_value.fetch_all_available.return_value = [good, bad]
+        with patch('pictures.management.commands.fetch_picture.ImageProcessor'):
+            with self.assertRaises(CommandError) as ctx:
+                call_command('fetch_picture', source='bing', fetch_all=True, skip_text=True, stdout=StringIO())
+        self.assertIn('1 failed', str(ctx.exception))
+        self.assertTrue(PictureOfTheDay.objects.filter(title='Good').exists())
+
+    @patch('pictures.management.commands.fetch_picture.get_fetcher')
+    def test_default_date_is_utc(self, mock_get_fetcher):
+        from datetime import datetime, timezone
+        mock_get_fetcher.return_value.fetch.side_effect = ValueError('stop')
+        with self.assertRaises(ValueError):
+            call_command('fetch_picture', source='apod', skip_text=True, stdout=StringIO())
+        asked = mock_get_fetcher.return_value.fetch.call_args[0][0]
+        self.assertEqual(asked, datetime.now(timezone.utc).date())

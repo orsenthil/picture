@@ -4,7 +4,7 @@ Base fetcher interface and implementations for different picture sources
 import re
 import os
 from abc import ABC, abstractmethod
-from datetime import date
+from datetime import date, datetime, timezone
 from typing import Dict, Any
 import requests
 from .utils import strip_html
@@ -341,7 +341,8 @@ class BingPODFetcher(BasePictureFetcher):
         
         # Calculate days offset from today
         from datetime import date as date_class
-        today = date_class.today()
+        # UTC, matching the default date of the fetch command (TIME_ZONE is Pacific)
+        today = datetime.now(timezone.utc).date()
         days_offset = (today - target_date).days
         
         if days_offset < 0:

@@ -46,7 +46,7 @@ descriptions are shown. No NASA API key is needed (APOD comes from NASA's public
   website and the extension.
 - `extension/`: the browser extension (Chrome, Edge, Brave, Firefox). Its usage statistics go to Google
   Analytics from `extension/analytics.js`; the website uses the normal Google tag.
-- `k8s/`: Kubernetes manifests. A daily job fetches the pictures at 02:00 UTC, and a daily job at
+- `k8s/`: Kubernetes manifests. A daily job fetches the pictures at 06:00 UTC, and a daily job at
   03:00 UTC deletes pictures older than 7 days (keeping at least 3 per source).
 - `docs/PUBLISHING.md`: how to release a new extension version.
 - `CLAUDE.md`: a developer-oriented tour of the code and the gotchas.

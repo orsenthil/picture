@@ -2,9 +2,10 @@
 Unified command to fetch and process pictures from any source
 """
 import os
-from datetime import date, datetime
-from django.core.management.base import BaseCommand
+from datetime import date, datetime, timezone as dt_timezone
+from django.core.management.base import BaseCommand, CommandError
 from django.conf import settings
+from django.utils import timezone
 from pictures.models import PictureOfTheDay, PictureSource
 from pictures.fetchers import get_fetcher
 from pictures.processors import ImageProcessor, TextProcessor
@@ -101,9 +102,9 @@ class Command(BaseCommand):
 
                 succeeded = len(all_pictures) - failures
                 if failures:
-                    self.stdout.write(self.style.WARNING(
+                    raise CommandError(
                         f'Processed {succeeded}/{len(all_pictures)} pictures ({failures} failed)'
-                    ))
+                    )
                 else:
                     self.stdout.write(self.style.SUCCESS(f'Successfully processed {len(all_pictures)} pictures!'))
                 return
@@ -112,10 +113,10 @@ class Command(BaseCommand):
                 try:
                     picture_date = datetime.strptime(target_date, '%Y-%m-%d').date()
                 except ValueError:
-                    self.stdout.write(self.style.ERROR('Invalid date format. Use YYYY-MM-DD'))
-                    return
+                    raise CommandError('Invalid date format. Use YYYY-MM-DD')
             else:
-                picture_date = date.today()
+                # UTC date, independent of TIME_ZONE (which only affects the admin)
+                picture_date = timezone.now().astimezone(dt_timezone.utc).date()
             
             self.stdout.write(f'Fetching {source.upper()} for {picture_date}...')
             
@@ -145,10 +146,13 @@ class Command(BaseCommand):
             elif picture.is_processed and not force:
                 self.stdout.write('Picture already processed. Use --force to reprocess.')
                 
+        except CommandError:
+            raise
         except Exception as e:
+            # Log it, then re-raise so the process exits non-zero (the k8s Job fails,
+            # and Sentry sees the exception) instead of reporting a silent success.
             self.stdout.write(self.style.ERROR(f'Error: {str(e)}'))
-            import traceback
-            self.stdout.write(traceback.format_exc())
+            raise
 
     def save_picture(self, source, picture_data, force=False):
         """Save picture data to database"""
