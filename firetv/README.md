@@ -40,6 +40,24 @@ environment variables: `./gradlew assembleRelease`. Never commit the keystore.
   then open `http://localhost:9222/json` or `chrome://inspect`.
 - **Sending remote keys:** `adb shell input keyevent KEYCODE_DPAD_RIGHT` (also `_LEFT`, `_UP`, `_DOWN`, `_CENTER`, `KEYCODE_BACK`).
 
+### Use it as the screensaver (Fire OS only, optional)
+
+The Android app also contains a screensaver service (`PictureDream`) that plays the same slideshow when the
+TV is idle; any remote key ends it. Fire TV's Settings -> Screen Saver only lists Amazon's own choices, so
+switch it on once from a computer with ADB (the TV's Developer Options must allow ADB debugging):
+
+```bash
+adb shell settings put secure screensaver_components com.learntosolveit.pictureoftheday.firetv/.PictureDream
+# back to Amazon's screensaver:
+adb shell settings put secure screensaver_components com.amazon.ftv.screensaver/.app.services.ScreensaverService
+```
+
+The screensaver starts after the TV's own "Start Time" delay (Settings -> Display & Sounds -> Screen Saver;
+stored in `system screen_off_timeout`). To test quickly, set it to 60000 ms, leave the TV alone for about
+90 seconds, then put it back (300000 is five minutes). It cannot be started from the command line:
+`service call dreams` is refused for the shell user. Tested on the Cube (Fire OS 9): it started by itself,
+showed a picture with its caption, and a key press returned to the home screen. Vega has no equivalent here.
+
 ## Vega app (`vega/`)
 
 React Native for Vega (RN 0.83), one screen: the Vega `WebView` on the same TV mode page. Same behaviour as the Android app:
