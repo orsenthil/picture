@@ -247,16 +247,26 @@ function displayPicture(data) {
                 applyImageDisplaySettings(newDisplaySettings, viewportWidth, viewportHeight, loadedWidth, loadedHeight);
             }
             
-            apodImage.src = imageUrl;
+            apodImage.src = img.src;
             apodImage.classList.add('loaded');
             hideLoading();
         };
+        // Try the preferred URL first, then the alternatives. Wikimedia in particular answers 429
+        // for the multi-megabyte original, while a 1920px thumbnail of the same file still loads.
+        const candidates = buildImageCandidates(data);
+        let attempt = 0;
         img.onerror = () => {
+            attempt++;
+            if (attempt < candidates.length) {
+                console.warn('Image failed, trying fallback:', candidates[attempt]);
+                img.src = candidates[attempt];
+                return;
+            }
             apodImage.classList.add('loaded');
             hideLoading();
             showError('Failed to load image');
         };
-        img.src = imageUrl;
+        img.src = candidates[0];
     } else if (mediaType === 'video') {
         if (data.thumbnail_url) {
             apodImage.src = data.thumbnail_url;
@@ -284,6 +294,18 @@ function displayPicture(data) {
         }
         hideLoading();
     }
+}
+
+// Ordered, de-duplicated list of URLs to try for a picture's image.
+function buildImageCandidates(data) {
+    const urls = [data.display_image_url, data.hd_image_url, data.image_url];
+    const wikimedia = /^(https:\/\/upload\.wikimedia\.org\/wikipedia\/commons)\/(?!thumb\/)(\w\/\w\w\/([^/?]+))(\?.*)?$/;
+    urls.slice().forEach((u) => {
+        const m = u && u.match(wikimedia);
+        if (m) urls.push(`${m[1]}/thumb/${m[2]}/1920px-${m[3]}`);
+    });
+    urls.push(data.thumbnail_url);
+    return urls.filter((u, i) => u && urls.indexOf(u) === i);
 }
 
 // Loading messages: shown while a picture loads, and swapped for another every few seconds
