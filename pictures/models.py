@@ -1,3 +1,5 @@
+import re
+
 from django.db import models
 from django.core.validators import MinValueValidator
 from .utils import sanitize_html_entities
@@ -144,7 +146,26 @@ class PictureOfTheDay(models.Model):
     @property
     def display_image_url(self):
         """Return local path if available, otherwise HD URL, otherwise regular URL"""
-        return self.local_image_path or self.hd_image_url or self.image_url
+        if self.local_image_path:
+            return self.local_image_path
+        return self._wikimedia_thumbnail(self.hd_image_url or self.image_url)
+
+    _WIKIMEDIA_ORIGINAL = re.compile(
+        r'^(https://upload\.wikimedia\.org/wikipedia/commons)/(?!thumb/)(\w/\w\w/([^/?]+))(\?.*)?$'
+    )
+
+    def _wikimedia_thumbnail(self, url):
+        """Serve a 3840px thumbnail instead of a Wikimedia original wider than that.
+
+        Wikimedia answers 429 for multi-megabyte originals, which left the client with a
+        broken picture; the thumbnail is several times smaller and still 4K-class.
+        """
+        if not url or not self.image_width or self.image_width <= 3840:
+            return url
+        m = self._WIKIMEDIA_ORIGINAL.match(url)
+        if not m:
+            return url
+        return f"{m.group(1)}/thumb/{m.group(2)}/3840px-{m.group(3)}"
     
     @property
     def image_size_mb(self):

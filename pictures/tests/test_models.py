@@ -68,6 +68,23 @@ class PictureOfTheDayModelTest(TestCase):
         )
         self.assertEqual(picture3.display_explanation, 'Test explanation')
     
+    def test_display_image_url_uses_wikimedia_thumbnail_for_huge_originals(self):
+        base = 'https://upload.wikimedia.org/wikipedia/commons/c/c4/Puffin_%28x%29.jpg'
+        url = base + '?utm_source=en.wikipedia.org'
+        big = PictureOfTheDay.objects.create(
+            **{**self.picture_data, 'date': date(2024, 2, 1)},
+            hd_image_url=url, image_width=5472, image_height=3648,
+        )
+        self.assertEqual(
+            big.display_image_url,
+            'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c4/Puffin_%28x%29.jpg/3840px-Puffin_%28x%29.jpg',
+        )
+        small = PictureOfTheDay.objects.create(
+            **{**self.picture_data, 'date': date(2024, 2, 2)},
+            hd_image_url=url, image_width=2000, image_height=1000,
+        )
+        self.assertEqual(small.display_image_url, url)
+
     def test_display_image_url_property(self):
         """Test display_image_url property priority"""
         # Test with local_image_path
